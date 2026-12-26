@@ -52,6 +52,7 @@ svg{display:block;overflow:visible}
 .an svg{transform-origin:50% 100%;animation:br 2.6s ease-in-out infinite alternate}@keyframes br{to{transform:scale(1.012,1.028)}}
 .ey{transform-box:fill-box;transform-origin:center;animation:ey 4.2s infinite}@keyframes ey{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
 .cloud{animation:cl 16s ease-in-out infinite alternate}@keyframes cl{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+.car{transition:transform .45s ease-in}.car.off{transform:translateY(170px)}#sign{left:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);width:calc(var(--u)*88);height:calc(var(--u)*22);background:#fff;border:calc(var(--u)*2) solid var(--k);border-radius:calc(var(--u)*8);font-weight:800;font-size:calc(var(--u)*12.5);line-height:1;pointer-events:none;white-space:nowrap}#sign[hidden]{display:none}#sign svg{width:calc(var(--u)*17);height:calc(var(--u)*17)}#sign.soon2{background:var(--yel)}#sign.off{background:#23262c;color:#ffd21f}
 #cab{left:0;top:calc(var(--u)*518);width:100%;height:calc(var(--u)*148);overflow:hidden}
 .t{position:absolute;left:0;top:0;width:calc(var(--u)*60);height:calc(var(--u)*44);background:linear-gradient(#7c8ff0,#4a5cc0);border:calc(var(--u)*2.4) solid var(--k);border-radius:calc(var(--u)*11);display:grid;place-items:center;transition:transform .22s ease-out;cursor:default}
 .t svg{width:calc(var(--u)*37);height:calc(var(--u)*37);opacity:.72;grid-area:1/1}
@@ -123,7 +124,7 @@ textarea{width:100%;font:500 14px/1.3 ui-monospace,monospace;color:inherit;backg
 <div id="next"></div>
 <button class="cust" style="left:calc(var(--u)*4)"></button><button class="cust" style="left:calc(var(--u)*188)"></button>
 <svg id="front" viewBox="0 0 360 740" aria-hidden="true" style="inset:0;width:100%;height:100%;pointer-events:none"></svg>
-<div id="warn"></div><div id="cab"><svg id="rope" viewBox="0 518 360 148" style="position:absolute;z-index:1"></svg></div>
+<div id="warn"></div><div id="sign" hidden></div><div id="cab"><svg id="rail" viewBox="0 518 360 148" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"></svg><svg id="rope" viewBox="0 518 360 148" style="position:absolute;z-index:1"></svg></div>
 <div class="ing" style="left:calc(var(--u)*7)" hidden></div><div class="ing" style="left:calc(var(--u)*187)" hidden></div><div id="msg" role="status"></div></div>
 <div id="veil"><div id="panel" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1"></div></div>
 <svg width="0" height="0" style="position:absolute;top:0" aria-hidden="true" id="defs"></svg>
@@ -134,20 +135,23 @@ textarea{width:100%;font:500 14px/1.3 ui-monospace,monospace;color:inherit;backg
 const ING={idlib:['Idli batter','steamer','idli'],vadab:['Vada batter','fryer','vada'],dosab:['Dosa batter','tawa','dosa'],potato:['Potato','pot','aloo'],coconut:['Coconut','grinder','cchut'],tomato:['Tomato','board','rchut','grinder'],beans:['Coffee beans','filter','coffee'],milk:['Hot milk',null,'milk'],podi:['Podi',null,'podi'],ghee:['Ghee',null,'ghee'],
 dal:['Dal',null,'dalc'],carrot:['Carrot','board','cutC'],drum:['Drumstick','board','cutD'],sambarX:['Sambar','pot','sambar'],
 purib:['Puri dough','fryer','puri'],papdib:['Papdi dough','fryer','papdi'],samosab:['Samosa','fryer','samosa'],dvb:['Dahi vada batter','fryer','bhalla'],tikkib:['Aloo tikki','tawa','tikki'],mint:['Mint','grinder','hari'],tamar:['Tamarind','pot','imli'],chana:['Chickpeas','pot','chole'],tea:['Tea leaves','kettle','chai'],onion:['Onion','board','cutO'],tomb:['Tomato','board','cutT'],
-muri:['Puffed rice',null,'muri'],sev:['Sev',null,'sev'],curd:['Curd',null,'curd'],masala:['Chaat masala',null,'masala'],bhelX:['Bhel','bowl','bhelx']};
+muri:['Puffed rice',null,'muri'],sev:['Sev',null,'sev'],curd:['Curd',null,'curd'],masala:['Chaat masala',null,'masala'],bhelX:['Bhel','bowl','bhelx'],
+pav:['Pav',null,'pav'],butter:['Butter',null,'butter'],bvb:['Batata vada','fryer','bvada'],kandab:['Onion fritter mix','fryer','kbhaji'],moth:['Moth sprouts','pot','usal'],matar:['Green peas',null,'matar'],cap:['Capsicum','board','cutP'],cucum:['Cucumber','board','cutK'],cheese:['Cheese',null,'cheese'],slice:['Bread',null,'slice'],bhajiX:['Bhaji','tawa','bhaji'],sandX:['Sandwich','toaster','sandw']};
 /* made by combining several prepared ingredients in one station */
-const COMBO={sambar:{st:'pot',need:['dalc','cutC','cutD'],item:'sambarX'},bhelx:{st:'bowl',need:['muri','cutT','cutO','imli'],item:'bhelX'}};
+const COMBO={sambar:{r:0,st:'pot',need:['dalc','cutC','cutD'],item:'sambarX'},bhelx:{r:1,st:'bowl',need:['muri','cutT','cutO','imli'],item:'bhelX'},
+bhaji:{r:2,st:'tawa',need:['aloo','matar','cutT','cutP'],item:'bhajiX'},sandw:{r:2,st:'toaster',need:['slice','hari','cutK','cheese'],item:'sandX'}};
 const RAW={};for(const k in ING)RAW[ING[k][2]]=k;
-const comboOf=p=>Object.keys(COMBO).find(c=>COMBO[c].need.includes(p));
+const comboOf=p=>Object.keys(COMBO).find(c=>COMBO[c].r==rest&&COMBO[c].need.includes(p));
 const tilesOf=p=>COMBO[p]?COMBO[p].need.map(x=>RAW[x]):[RAW[p]];
 const stationsOf=p=>[...tilesOf(p).flatMap(k=>[ING[k][1],ING[k][3]]),COMBO[p]?.st].filter(Boolean);
-const STN={board:['Board',2.2],steamer:['Steamer',4],fryer:['Fryer',3.4],tawa:['Tawa',4],pot:['Pot',3.8],grinder:['Grinder',2.2],filter:['Filter',3],bowl:['Bowl',2.4],kettle:['Kettle',3.4]};
+const STN={board:['Board',2.2],steamer:['Steamer',4],fryer:['Fryer',3.4],tawa:['Tawa',4],pot:['Pot',3.8],grinder:['Grinder',2.2],filter:['Filter',3],bowl:['Bowl',2.4],kettle:['Kettle',3.4],toaster:['Toaster',3.6]};
 /* dish: name, parts */
 const DISH={idliC:['Idli and chutney',['idli','cchut']],vadaC:['Vada and chutney',['vada','cchut']],idliS:['Idli sambar',['idli','sambar']],coffeeD:['Filter coffee',['coffee','milk']],idliT:['Two-chutney idli',['idli','cchut','rchut']],dosaP:['Plain dosa',['dosa','cchut']],dosaM:['Masala dosa',['dosa','aloo','rchut']],vadaS:['Sambar vada',['vada','sambar']],idliP:['Ghee podi idli',['idli','podi','ghee']],podiS:['Podi sambar idli',['idli','sambar','podi']],dosaG:['Podi masala dosa',['dosa','aloo','podi']],combo:['Idli vada sambar',['idli','vada','sambar']],
-paniD:['Pani puri',['puri','aloo','hari']],chaiD:['Masala chai',['chai','milk']],sevP:['Sev puri',['papdi','aloo','cutO','imli','sev']],bhelD:['Bhel puri',['bhelx','sev']],dahiP:['Dahi puri',['puri','aloo','curd','imli','sev']],samC:['Samosa chole',['samosa','chole','hari']],tikC:['Aloo tikki chaat',['tikki','chole','curd','imli']],vadD:['Dahi vada',['bhalla','curd','imli','masala']]},CHAAT=['paniD','chaiD','sevP','bhelD','dahiP','samC','tikC','vadD'];
+paniD:['Pani puri',['puri','aloo','hari']],chaiD:['Masala chai',['chai','milk']],sevP:['Sev puri',['papdi','aloo','cutO','imli','sev']],bhelD:['Bhel puri',['bhelx','sev']],dahiP:['Dahi puri',['puri','aloo','curd','imli','sev']],samC:['Samosa chole',['samosa','chole','hari']],tikC:['Aloo tikki chaat',['tikki','chole','curd','imli']],vadD:['Dahi vada',['bhalla','curd','imli','masala']],
+kandD:['Kanda bhaji',['kbhaji','hari']],cutChai:['Cutting chai',['chai','milk']],vadaP:['Vada pav',['pav','bvada','hari','imli']],pavB:['Pav bhaji',['bhaji','pav','butter']],misalP:['Misal pav',['usal','sev','cutO','pav']],sandD:['Bombay sandwich',['sandw','sev']]},MUMBAI=['kandD','cutChai','vadaP','pavB','misalP','sandD'],CHAAT=['paniD','chaiD','sevP','bhelD','dahiP','samC','tikC','vadD'];
 const dishTiles=d=>DISH[d][1].flatMap(tilesOf);
 /* n customers, m menu, c columns, j how mixed up, w win rate of careless play, d number tiles, h hidden, l ropes, r3 three-tile ropes, k keys, t timed customers, x most dishes per customer, g difficulty,
-   v ropes inside one column, cr crates, rush pairs of hurried customers, hl hidden tiles may be roped */
+   tr local train: [sends it waits, sends it is away], v ropes inside one column, cr crates, rush pairs of hurried customers, hl hidden tiles may be roped */
 const DAYS=[
 {n:3,m:['idliC'],c:3,j:3,w:1,d:0,h:0,l:0,r3:0,k:0,t:0,x:1,g:0},
 {n:5,m:['vadaC','idliC'],c:3,j:6,w:1,d:.3,h:0,l:0,r3:0,k:0,t:0,x:2,g:0},
@@ -180,8 +184,24 @@ const DAYS2=[
 {n:9,m:['samC','vadD','sevP'],c:5,j:26,w:.3,d:.3,h:.3,l:2,r3:1,k:2,t:1,x:2,g:1,v:1,hl:1},
 {n:9,m:['bhelD','tikC','chaiD'],c:5,j:20,w:.5,d:.3,h:.2,l:2,r3:0,k:1,t:0,x:2,g:0,cr:3,rush:1},
 {n:11,m:['sevP','bhelD','samC','tikC'],c:5,j:28,w:.13,d:.35,h:.25,l:2,r3:1,k:2,t:1,x:2,g:2,v:2,cr:3,rush:1,hl:1}];
+const DAYS3=[
+{n:3,m:['kandD'],c:3,j:3,w:1,d:0,h:0,l:0,r3:0,k:0,t:0,x:1,g:0},
+{n:5,m:['cutChai','kandD'],c:3,j:8,w:1,d:.3,h:0,l:0,r3:0,k:0,t:0,x:2,g:0},
+{n:5,m:['vadaP','cutChai'],c:4,j:12,w:.92,d:.2,h:.15,l:0,r3:0,k:0,t:0,x:2,g:0},
+{n:6,m:['kandD','vadaP','cutChai'],c:4,j:12,w:.85,d:.25,h:0,l:0,r3:0,k:0,t:0,x:2,g:0,tr:[4,2]},
+{n:6,m:['pavB','kandD','cutChai'],c:4,j:22,w:.5,d:.3,h:.1,l:1,r3:0,k:0,t:0,x:2,g:1,tr:[4,2]},
+{n:6,m:['vadaP','pavB','cutChai'],c:5,j:16,w:.72,d:.3,h:.15,l:1,r3:0,k:1,t:0,x:2,g:0},
+{n:7,m:['misalP','kandD','cutChai'],c:5,j:18,w:.7,d:.3,h:.1,l:1,r3:0,k:0,t:1,x:2,g:0,tr:[4,3]},
+{n:7,m:['pavB','misalP','cutChai'],c:5,j:28,w:.38,d:.3,h:.15,l:2,r3:0,k:1,t:1,x:2,g:1,tr:[4,3]},
+{n:7,m:['sandD','vadaP','cutChai'],c:5,j:18,w:.65,d:.3,h:.15,l:1,r3:0,k:0,t:1,x:2,g:0,cr:3},
+{n:8,m:['misalP','sandD','vadaP'],c:5,j:28,w:.22,d:.3,h:.15,l:2,r3:0,k:2,t:1,x:2,g:2,v:1,tr:[4,3]},
+{n:7,m:['sandD','kandD','cutChai'],c:5,j:16,w:.72,d:.35,h:.2,l:1,r3:1,k:1,t:0,x:2,g:0},
+{n:8,m:['pavB','sandD','kandD'],c:5,j:20,w:.55,d:.3,h:.2,l:1,r3:0,k:1,t:0,x:2,g:0,rush:1,tr:[4,3]},
+{n:8,m:['misalP','pavB','vadaP'],c:5,j:26,w:.3,d:.3,h:.25,l:2,r3:1,k:1,t:1,x:2,g:1,v:1,cr:3,tr:[3,3]},
+{n:8,m:['vadaP','sandD','cutChai'],c:5,j:20,w:.5,d:.3,h:.25,l:2,r3:0,k:1,t:0,x:2,g:0,v:1,cr:3,rush:1,hl:1},
+{n:10,m:['pavB','vadaP','misalP','sandD'],c:5,j:26,w:.15,d:.35,h:.25,l:2,r3:1,k:2,t:1,x:2,g:2,v:1,cr:3,rush:1,hl:1,tr:[3,3]}];
 /* rest: the restaurant being played */
-let rest=0;const MENUS=[DAYS,DAYS2],cfg=d=>MENUS[rest][d-1],LAST=DAYS.length;
+let rest=0;const MENUS=[DAYS,DAYS2,DAYS3],cfg=d=>MENUS[rest][d-1],LAST=DAYS.length;
 /* how many tiles of a rope sit at the very top of a column; 0 when something else is in between */
 const lead=(x,k)=>{let n=0;while(x[n]?.link==k)n++;return x.some((t,i)=>i>=n&&t.link==k)?0:n};
 /* can the columns be emptied at all, or do ropes block each other? */
@@ -193,29 +213,32 @@ let uid=1;
 /* 0..n-1 in random order; done by hand because sorting at random differs between browsers */
 const deal=(n,R)=>{const a=Array.from({length:n},(_,i)=>i);for(let i=n;i-->1;){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* plays with instant cooking; returns the fullest the shelf got (locked spaces count as full), 99 if it lost */
-function solve(cols0,orders,keys,rand){
+/* the local train: one column waits for a few sends, leaves for a few, and comes back */
+const rail=(T,n=1)=>{if(T&&(T.n-=n)<=0){T.here=!T.here;T.n=T.here?T.stay:T.away}},away=(T,c)=>!!T&&!T.here&&T.c==c;
+function solve(cols0,orders,keys,rand,train){
+  let T=train&&{...train};
   const cols=cols0.map(c=>c.map(t=>t.crate?{...t}:t)),q=orders.map(o=>o.dishes.flatMap(d=>DISH[d.d][1])),act=[q.shift(),q.shift()].filter(Boolean),shelf=[];let peak=0,cap=10-2*keys,pot=null;
   const put=p=>{const c=comboOf(p);
     if(c&&(pot?pot.c==c&&!pot.got.includes(p):act.some(a=>a.includes(c)))){pot??={c,got:[]};pot.got.push(p);if(pot.got.length==COMBO[c].need.length){pot=null;if(!put(c))shelf.push(c)}return true}
     for(const a of act){const i=a.indexOf(p);if(i>=0){a.splice(i,1);return true}}return false};
   const settle=()=>{for(let go=true;go;){go=false;for(let i=0;i<act.length;i++)if(!act[i].length){act.splice(i,1);if(q.length)act.push(q.shift());go=true;break}for(let i=0;i<shelf.length;i++){const s=shelf.splice(i,1)[0];if(put(s)){go=true;break}shelf.splice(i,0,s)}
     if(!pot)for(const c in COMBO)if(COMBO[c].need.every(p=>shelf.includes(p))){COMBO[c].need.forEach(p=>shelf.splice(shelf.indexOf(p),1));if(!put(c))shelf.push(c);go=true}}};
-  const team=(t,c)=>t.link?cols.flatMap((x,i)=>x.some(y=>y.link==t.link)?[[i,lead(x,t.link)]]:[]):[[c,1]];
+  const team=(t,c)=>t.link?cols.flatMap((x,i)=>x.some(y=>y.link==t.link)?[[i,away(T,i)?0:lead(x,t.link)]]:[]):[[c,1]];
   while(cols.some(c=>c.length)){
     let best=null,bs=1e9;const need=act.flat().flatMap(p=>COMBO[p]?COMBO[p].need:[p]);if(pot)pot.got.forEach(p=>{const i=need.indexOf(p);if(i>=0)need.splice(i,1)});
-    cols.forEach((col,c)=>{if(!col.length||col[0].crate)return;const t=col[0],tm=team(t,c);if(tm.some(x=>!x[1]))return;
+    cols.forEach((col,c)=>{if(!col.length||col[0].crate||away(T,c))return;const t=col[0],tm=team(t,c);if(tm.some(x=>!x[1]))return;
       const go=tm.flatMap(([i,n])=>cols[i].slice(0,n)),nd=need.slice();let waste=0,cp=cap;go.forEach(g=>{if(g.key)cp+=2;for(let i=0;i<g.n;i++){const j=nd.indexOf(ING[g.k][2]);if(j>=0)nd.splice(j,1);else waste++}});
       if(shelf.length+waste>cp)return;
       let depth=0,cost=0;if(waste){for(depth=0;depth<col.length&&!need.includes(ING[col[depth].k][2])&&!(col[depth].key&&depth);depth++)cost+=col[depth].n}
       const s=rand?rand():go.some(g=>g.key)?-5:waste?10+cost*3+waste:-go.length;if(s<bs){bs=s;best=tm}});
-    if(!best){const cr=cols.filter(c=>c[0]?.crate);if(!cr.length)return 99;cr.forEach(c=>c[0].crate=0);continue}
-    const seen=cols.flatMap(c=>c.slice(0,3)).filter(t=>t.crate),ts=best.flatMap(([c,n])=>cols[c].splice(0,n)),sent=ts.reduce((a,t)=>a+t.n,0);seen.forEach(t=>t.crate=Math.max(0,t.crate-sent));ts.forEach(t=>{if(t.key)cap+=2});for(const t of ts)for(let i=0;i<t.n;i++){const p=ING[t.k][2];if(!put(p))shelf.push(p)}
+    if(!best){if(T&&!T.here&&cols[T.c].length){rail(T,T.n);continue}const cr=cols.filter(c=>c[0]?.crate);if(!cr.length)return 99;cr.forEach(c=>c[0].crate=0);continue}
+    const seen=cols.flatMap((c,i)=>away(T,i)?[]:c.slice(0,3)).filter(t=>t.crate),ts=best.flatMap(([c,n])=>cols[c].splice(0,n)),sent=ts.reduce((a,t)=>a+t.n,0);seen.forEach(t=>t.crate=Math.max(0,t.crate-sent));if(T&&!cols[T.c].length)T=null;rail(T);ts.forEach(t=>{if(t.key)cap+=2});for(const t of ts)for(let i=0;i<t.n;i++){const p=ING[t.k][2];if(!put(p))shelf.push(p)}
     settle();peak=Math.max(peak,shelf.length+10-cap);if(shelf.length>cap)return 99;
   }
   settle();return act.some(a=>a.length)||q.length?99:peak;
 }
 /* layouts found ahead of time: hard for careless play, winnable with care */
-const SEED=[0,0,842,799,1098,3105,3383,3224,3120,3257,3246,3062,3259,3186,3272],SEED2=[2000,2001,2022,3054,3018,3353,3244,3040,3341,3431,3084,3090,3329,3319,3120],SEEDS=[SEED,SEED2];
+const SEED=[0,0,842,799,1098,3105,3383,3224,3120,3257,3246,3062,3259,3186,3272],SEED2=[2000,2001,2022,3054,3018,3353,3244,3040,3341,3431,3084,3090,3329,3319,3120],SEED3=[6003,7002,8006,9254,10210,11066,12995,13401,14335,15157,16469,17260,18171,19646,20110],SEEDS=[SEED,SEED2,SEED3];
 function gen(day,from=SEEDS[rest][day-1]??0,tries=SEEDS[rest][day-1]!=null?1:25){
   const C=cfg(day);let pick=null,pd=1e9;
   for(let tr=from;tr<from+tries;tr++){
@@ -239,9 +262,10 @@ function gen(day,from=SEEDS[rest][day-1]??0,tries=SEEDS[rest][day-1]!=null?1:25)
     let bx=0;if(C.cr)for(let i=0;i<160&&bx<C.cr;i++){const c=cols[ri(C.c)],t=c[2+ri(Math.max(1,Math.floor(c.length*.75)-2))];if(t&&!t.link&&!t.key&&!t.crate&&t.n==1){t.crate=4+ri(4);bx++}}
     cols.forEach(c=>c.forEach((t,r)=>{if(r>1&&(!t.link||C.hl)&&!t.key&&!t.crate&&R()<C.h)t.hid=true}));
     if(made<C.l+C.r3||up<(C.v||0)||bx<(C.cr||0)||(C.v&&!clearable(cols))||ks<C.k||(C.h&&!cols.flat().some(t=>t.hid)))continue;
-    const pk=solve(cols,orders,C.k);let off=pk>9?(pk-9)*30:0;
-    if(off<pd&&C.w<1){let ok=0;for(let i=0;i<30;i++)ok+=solve(cols,orders,C.k,R)<99;off+=Math.abs(ok/30-C.w)*10}
-    if(off<pd){pd=off;pick={cols,orders,peak:pk,off,tr}}
+    const train=C.tr?{c:ri(C.c),stay:C.tr[0],away:C.tr[1],here:true,n:C.tr[0]+1}:null;
+    const pk=solve(cols,orders,C.k,0,train);let off=pk>9?(pk-9)*30:0;
+    if(off<pd&&C.w<1){let ok=0;for(let i=0;i<30;i++)ok+=solve(cols,orders,C.k,R,train)<99;off+=Math.abs(ok/30-C.w)*10}
+    if(off<pd){pd=off;pick={cols,orders,peak:pk,off,tr,train}}
   }
   return pick;
 }
@@ -336,6 +360,42 @@ muri:p('M-18-3h36l-4 24q-14 4-28 0z',lg('#fff','#ffe0a0','#d9a04a'),2.1)+ln('M-1
 onion:p('M0-15c4 0 5 3 9 5 9 3 13 8 13 15 0 10-11 16-22 16s-22-6-22-16c0-7 4-12 13-15 4-2 5-5 9-5z',gr('#f7b0d8','#c4408e','#6a1250'),2.2)+ln('M-3-11Q-17 3-7 19M3-11Q17 3 7 19M0-11V20','#ffd0ec99',1.5)+p('M-4-13q2-7-3-12 5 0 7 5 2-5 7-5-4 5-3 12z',lg('#d9b86a','#8a6a2a'),1.5)+ln('M-4 21l-2 4M0 21v5M4 21l2 4','#8a6a2a',1.5)+shine('M-16 3q1-6 6-9',2.6),
 tomb:RAWART.tomato,
 tea:p(rr(-17,-14,34,36,4),lg('#3fc46a','#0f7a3c','#06431f'),2.2)+p(el(0,5,12,11),'#fff3c4',1.7)+leaf(-3,6,-40,1.15)+leaf(4,4,-120,1.05)+p(rr(-19,-21,38,9,3),lg('#ffe07a','#d99a14'),2)+shine('M-13-9v8',2.2)});
+/* ---------- Mumbai street food ---------- */
+const bun=(x,y,z=1,a=0)=>at(x,y,z,p('M-14 3v5q0 5 5 5H9q5 0 5-5V3z',lg('#fff2cf','#e8bd78'),1.8)+p('M-14 4Q-16-11 0-11T14 4Q0 8-14 4z',gr('#ffd48a','#d98a35','#8f4a14'),1.9)+shine('M-9-3q3-5 9-5',2.2),a);
+const gball=(x,y,r=11)=>p(el(x,y,r,r*.9),gr('#ffe08a','#eda02c','#a8560f'),1.9)+ln(`M${x-r*.55} ${y-r*.35}q${r*.3}-${r*.35} ${r*.8}-${r*.35}`,'#fff3c0',2)+dots('#a8560f',.9,[x+3,y+2],[x-3,y+4],[x+5,y-3],[x-5,y])+dots('#2f9a45',.8,[x+1,y-3],[x-1,y+1]);
+const fritter=(x,y,z=1,c='#f0b040',a=0)=>at(x,y,z,p(el(0,0,11.5,8.6),gr(mix(c,W,.45),c,mix(c,'#5a2408',.5)),1.8)+[[-5,-3,20],[4,-4,-30],[0,3,5],[-7,3,70],[7,2,50]].map(([X,Y,r],i)=>at(X,Y,1,ln('M-5 1q5-6 10 0','#a85c18',3.6)+ln('M-5 1q5-6 10 0',['#ffc4e2','#fff4fb','#f09aca'][i%3],2.4),r)).join('')+dots('#2f9a45',1.1,[-1,-6],[4,5],[-4,0],[8,-1]),a);
+const gpea=(n,w,h,y=0)=>Array.from({length:n},(_,i)=>{const a=i*2.4+.3,r=Math.sqrt((i+.5)/n);return p(el(Math.cos(a)*r*w,y+Math.sin(a)*r*h,3.3,2.9),gr('#d4f79a','#5fbf3a','#23791f'),1)}).join('');
+const CAP=['#b8f08a','#3fae3a','#17692c'],sprout=(x,y,a=0)=>at(x,y,1,ln('M2 0q6-1 6-6','#fff6e0',1.8)+p(el(0,0,3.7,2.9),gr('#d9a870','#96602c','#5a3412'),1.1),a);
+const kheera=(x,y,r=6.4)=>p(el(x,y,r,r*.68),gr('#f6ffd8','#cdeb98','#8fc458'),1.5)+`<ellipse cx="${x}" cy="${y}" rx="${r-.6}" ry="${r*.68-.6}" fill="none" stroke="#2a8f3c" stroke-width="1.3"/>`+dots('#8fae52',.7,[x-2,y],[x+2,y-.5],[x,y+1.4]);
+const loaf=(x,y,z=1,c='#fff0cc',a=0)=>at(x,y,z,p('M-15 17V-1q-7-4-3-11 5-6 18-6t18 6q4 7-3 11v18z',lg('#e0a052','#a8642a'),1.9)+q('M-12 14V-3q-6-3-3-8 5-4 15-4t15 4q3 5-3 8v17z',c)+dots(mix(c,'#a8642a',.35),.9,[-7,-6],[4,-9],[8,2],[-5,6],[2,1],[-9,0]),a);
+const toastie=(x,y,z,a=0)=>at(x,y,z,p('M-24 7L-1-15q1-1 2 0L24 7v8q0 2-2 2h-44q-2 0-2-2z',lg('#fff0cc','#e8bd78'),1.9)+q('M-23 9.500h46v2.300h-46z','#5fb83a')+q('M-23 11.800h46v1.800h-46z','#ffd21f')+ln('M-20 12.700l3 3M-4 12.700l2 3.300M11 12.700l3 3','#ffd21f',2.2)+p('M-24 7L-1-15q1-1 2 0L24 7z',gr('#ffd890','#e09a3c','#a85c18'),1.7)+ln('M-13 5l9-10M-5 5l9-10M3 5l7-8M11 5l4-4','#7d3f10',2),a);
+Object.assign(PART,{
+pav:bun(-9,4,.95,-4)+bun(10,3,.95,5),
+bvada:gball(-11,5)+gball(11,5)+gball(0,-6),kbhaji:fritter(-13,6,.86)+fritter(13,6,.86,'#eaa838',20)+fritter(-6,-3,.86,'#f5bc50',160)+fritter(8,-3,.86,'#f0b040',200)+fritter(0,6,.9,'#f5bc50',-15),
+butter:p('M-8-3l9-4 9 4v5l-9 4-9-4z',lg('#fff6a8','#ffd84a','#e0a51a'),1.6)+ln('M-8-3l9 4 9-4M1 1v5','#c98a12',1.1)+shine('M-4-3.500l4-2',1.6),
+usal:bowl('#0f8f4d','#c4471a',Array.from({length:8},(_,i)=>sprout(Math.cos(i*2.4)*(4+i*1.2),-6+Math.sin(i*2.4)*3,i*50)).join('')+leaf(6,-7,-20,.6)),
+matar:bowl('#d4161f','#a8e070',gpea(11,15,3.8,-6)),cutP:bowl('#e8326f','#e6f7c8',cubes(CAP,[-11,-5],[-3,-8,20],[6,-7,-15],[12,-4,30],[1,-3,10],[-6,-2,-20])),
+cutK:bowl('#8a35b5','#f2ffd8',kheera(-11,-6)+kheera(0,-9)+kheera(11,-6)+kheera(-5,-3)+kheera(6,-3)),
+bhaji:p('M-23 9q-4-13 8-15 5-9 15-6 11-4 14 6 11 3 8 14-22 10-45 1z',gr('#ff9a5a','#e0501c','#94280a'),2.1)+ln('M-14 1q6-6 11-1t11-2 9 2M-11 7q8-4 13 0t13-1','#ffb27a99',1.8)+cubes(CAP,[-9,-2,20],[8,4,-15])+gpea(4,13,6,1)+leaf(-2,-7,-20,.7)+leaf(12,-2,30,.6),
+sandw:toastie(-5,-6,.86,-6)+toastie(5,6,.92,5)});
+Object.assign(TOP,{
+/* vada pav: the bun lies open with the vada inside */
+open:at(0,-9,1,p('M-21 5Q-23-13 0-13T21 5Q0 12-21 5z',gr('#ffd48a','#d98a35','#8f4a14'),2.1)+q('M-19 5Q0-2 19 5 0 11-19 5z','#fff0cc')+shine('M-13-4q4-5 11-6',2.4))+p('M-21 8q0-6 21-6t21 6v5q0 7-7 7h-28q-7 0-7-7z',lg('#fff2cf','#e0a558','#a8602a'),2.1),
+one:gball(0,-1,13.5),greenin:ln('M-16 5q4-5 8-1t8-1 8 1 8-2',K,4.8)+ln('M-16 5q4-5 8-1t8-1 8 1 8-2','#5fb83a',3),redin:ln('M-9-7q5-4 8 0t9-2',K,4.4)+ln('M-9-7q5-4 8 0t9-2','#7a3214',2.6),
+two:at(-11,1,.82,PART.chai)+at(11,3,.82,PART.chai),froth2:at(-11,-12.6,.78,TOP.froth)+at(11,-10.6,.78,TOP.froth)});
+Object.assign(RAWART,{
+pav:p('M-27 13l5-9h44l5 9-4 8h-46z',lg('#ff9ac0','#c4326a'),1.9)+bun(-11,1,1,-3)+bun(11,1,1,3)+bun(0,-10,.95),
+butter:p('M-27 12h54l-5 8h-44z',lg('#ffffff','#9aa9b5'),2)+p('M-20-5L-6-12 21-7v14L6 14-20 9z',lg('#fff6a8','#ffd84a','#dfa01a'),2.1)+ln('M-20-5L6 0 21-7M6 0v14','#c98a12',1.5)+shine('M-14-6l9-4',2.4)+p('M-24 6l7-3v9l-7 2z','#fff0a0',1.4),
+bvb:p(el(0,14,27,9),lg('#5f8cf0','#1c3f9c'),2)+[[-11,6],[11,6],[0,-8]].map(([x,y])=>p(el(x,y,11.8,10.6),gr('#fffbe0','#f7dc84','#c99a34'),2)+ln(`M${x-6} ${y-4}q3-3 6-3`,'#fff',2)+dots('#2f9a45',1,[x+3,y+3],[x-4,y+4],[x+4,y-3])+dots('#d4161f',.9,[x-1,y+1],[x+6,y+1])).join(''),
+kandab:bowl('#d4161f','#f7d484',bits(ONI,14,16,4.6,-6,3.4)+leaf(-6,-6,-20,.6)+leaf(9,-4,30,.6)+dots('#fff3c4',1.3,[-14,-4],[3,-9],[13,-7])),
+moth:p('M-20-8Q-29 21 0 21T20-8z',lg('#e8b06a','#b5722a','#6b3a10'),2.2)+ln('M-23 4q23 9 46 0','#ffe9b0',2.2)+p(el(0,-8,22,8.4),lg('#ffd8a0','#b5722a'),2)+q(el(0,-7.4,18.4,6.2),'#8a5a28')+Array.from({length:13},(_,i)=>{const r=Math.sqrt((i+.5)/13);return sprout(Math.cos(i*2.4)*r*15,-9+Math.sin(i*2.4)*r*4.6,i*47)}).join(''),
+matar:p('M-27 7Q-14-19 22-17q5 0 4 4Q19 17-16 20q-13 1-11-13z',lg('#a8ee6a','#3aa845','#17692c'),2.2)+q('M-21 8Q-10-10 18-11 9 9-13 13q-9 1-8-5z','#dff7a8')+[[-13,8,5],[-4,3,5.8],[6,-2,5.6],[14,-8,4]].map(([x,y,r])=>p(el(x,y,r),gr('#d4f79a','#5fbf3a','#23791f'),1.5)+q(el(x-r*.3,y-r*.35,1.2),'#fff')).join('')+ln('M23-17q4-2 4-7','#17692c',3),
+cap:p('M-4-11c-7-6-20-1-20 12 0 12 7 22 14 21 4 0 5-2 9-2s6 2 10 2c8 0 15-10 15-21 0-13-13-18-20-12-3-3-5-3-8 0z',gr('#b8f08a','#3fae3a','#0f5a26'),2.2)+ln('M-9-8q-8 13-1 27M9-8q8 13 1 27','#17692c99',2)+p('M-3-9q-1-8-6-12l5-3q6 6 6 14z',lg('#8fe06a','#17692c'),1.7)+shine('M-18-1q0-6 5-8',3),
+cucum:at(-3,-5,1,p('M-25 0q0-9 9-9h30q10 0 10 8t-10 8h-30q-9 0-9-7z',lg('#7fd65a','#2a8f3c','#0f5a26'),2.2)+ln('M-17-4h28M-19 1h34','#bdf08a99',1.8)+dots('#0f5a26',1,[-10,4],[2,4],[12,3],[-2,-6]),-28)+kheera(-9,14,9)+kheera(10,12,9),
+cheese:p('M-25 4L10-15q14 3 15 15v14H-25z',lg('#fff3a0','#ffcf3a','#e09a14'),2.2)+p('M-25 4L10-15q14 3 15 15z',gr('#fffbd0','#ffe27a','#ffc93a'),1.9)+p(el(-12,11,4,3.4),'#d9901a',1.2)+p(el(5,8,3,2.6),'#d9901a',1.2)+p(el(16,12,3.8,3.2),'#d9901a',1.2)+p(el(7,-5,4,2),'#e8a82a',1.1)+shine('M-12-2L4-10',2.2),
+slice:loaf(5,-2,.98,'#ffe9bd',7)+loaf(-4,2,1.05,'#fff6de',-5),
+bhajiX:PART.bhaji,sandX:PART.sandw});
+const TRAIN=(z=1)=>at(0,0,z,p('M-25 19V-9q0-15 25-15t25 15v28z',lg('#ffe27a','#ffc21f','#d9900c'),2.4)+q('M-24 3h48v9h-48z','#8a1230')+p(rr(-19,-12,16,12,3),lg('#d9f6ff','#5aa8c8'),1.8)+p(rr(3,-12,16,12,3),lg('#d9f6ff','#5aa8c8'),1.8)+p(rr(-10,-21,20,6,2.4),'#23262c',1.3)+ln('M-6-18h12','#ff9a2e',1.8)+p(el(-15,8,4),'#fff8c8',1.5)+p(el(15,8,4),'#fff8c8',1.5)+p(rr(-20,16,40,6,2),lg('#8b99a5','#3f464f'),1.7));
 const CUT={tomato:cubes(TOM,[-12,7,10],[-3,9,-12],[7,8,20],[14,5,-8],[-7,1,30],[2,1,5],[10,-1,-20],[-1,-6,15])};
 /* ---------- cooking, drawn from progress u (0 to 1; below 0 = idle) and time t ---------- */
 const cl=(u,a,b)=>Math.max(0,Math.min(1,(u-a)/(b-a))),es=x=>x*x*(3-2*x),sn=Math.sin,cs=Math.cos,PI=Math.PI;
@@ -350,6 +410,8 @@ const CHOPS=9,VEG={
 carrot:{v:p('M-27 4q0-9 8-9 22 1 42 8 3 2 0 3-20 7-42 7-8 0-8-9z',lg('#ffbf66','#ff861c','#c94f04'),1.8)+ln('M-14-2v4M-2 0v4M9 1v4','#b84806aa',1.4)+p('M-26 1q-7-6-9-2 2 4 0 7 5 3 9-1z','#2fae4f',1.4),y:4,s:(x,i)=>p(el(x,5+sn(i*3)*3,3.6,6.4-Math.min(3.6,i<CHOPS?(CHOPS-i)*.42:0)),gr('#ffc77a','#ff8a1f','#d95e06'),1.4)+q(el(x,5+sn(i*3)*3,1.2,2),'#ffe0a0')},
 drum:{v:[-1,4,9].map(y=>p(rr(-28,y-3,52,6,3),lg('#8fe06a','#3aa845','#17692c'),1.6)+ln(`M-24 ${y-1}h44`,'#d3f7a8',1)).join(''),y:4,s:(x,i)=>[-1,4,9].map((y,j)=>at(x,y,1,p(rr(-2.6,-2.8,5.4,5.6,1.8),lg('#a4e87a','#2a8f3c'),1.3)+q(el(1.4,0,1,1.7),'#eaf9c4'),sn(i*2+j)*25)).join('')},
 onion:{v:p('M-27 4q-3-3 0-6Q-19-12-4-12 14-11 21 3q-7 13-25 13-16 0-23-12z',gr('#f7b0d8','#c4408e','#6a1250'),1.8)+ln('M-24 2Q-4-10 18 3M-24 4Q-4 14 18 5','#ffd0ec99',1.3),y:4,s:(x,i)=>p(el(x,4+sn(i*3)*2,3.4,8.6-Math.abs(i-4)*.7),'#e79ad0',1.3)+`<ellipse cx="${x}" cy="${4+sn(i*3)*2}" rx="1.7" ry="${5.2-Math.abs(i-4)*.5}" fill="#fff0fa" stroke="#c4408e" stroke-width="1"/>`},
+cap:{v:p('M-26 4q-1-13 12-12 5-2 10 0 18-1 24 5 5 6 0 11-7 7-24 6-5 2-10 0-13 1-12-10z',lg('#a8ee7a','#3fae3a','#17692c'),1.8)+ln('M-20-2Q-2-9 17-1M-21 9Q-2 14 17 8','#17692c99',1.6)+p('M-25 2l-7-3 1-4 8 3z','#2f7a2a',1.3)+shine('M-17-4q6-3 12-2',2),y:4,s:(x,i)=>p(el(x,4+sn(i*3)*2,3.6,8.4-Math.abs(i-4)*.5),'#3fae3a',1.3)+`<ellipse cx="${x}" cy="${4+sn(i*3)*2}" rx="1.9" ry="${5.6-Math.abs(i-4)*.4}" fill="#e6f7c8"/>`},
+cucum:{v:p('M-28 4q0-8 9-8h34q9 0 9 8t-9 8h-34q-9 0-9-8z',lg('#7fd65a','#2a8f3c','#0f5a26'),1.8)+ln('M-20 0h34M-22 6h38','#bdf08a99',1.5)+shine('M-19-1h14',1.8),y:4,s:(x,i)=>p(el(x,4+sn(i*3)*2,4,7),'#2a8f3c',1.3)+q(el(x+.6,4+sn(i*3)*2,2.8,5.6),'#e2f7b4')+dots('#8fae52',.6,[x+.6,2+sn(i*3)*2],[x+.6,6+sn(i*3)*2])},
 tomato:{v:p(el(-4,1,17,13.5),gr('#ff9a84','#ec2f22','#97100c'),2)+p('M-19 0l-6-5 5 0 1-5 4 5 0 6-4 5 0-4-5 1z',lg('#6fd85a','#0d7a3a'),1.2)+shine('M-14-6q4-4 9-4',2.4),y:4}};
 const KIT={
 board:p(rr(-31,-3,62,20,7),lg('#ffd9a0','#e0a052','#a5622a'),2.2)+q(rr(-28,13,56,3,1.5),'#7a431544')+ln('M-23 3h34M-18 8h38M-8 12h26','#9a5a2255',1.3)+p(el(25,7,2.6),'#0a4a30',1.4),
@@ -384,10 +446,10 @@ fryer(u,t,s){let g='';if(u>=0){const k=s?.it?.k,soak=k=='dvb',[ps,dr]=FRY[k]||FR
 pot(u,t,s){const sm=s?.mix||s?.it?.k=='sambarX',got=s?.got||[];let c='#5d3a22',g='';
   if(sm){c=u<0?'#e6b23a':mix('#e6b23a','#e06a15',cl(u,.05,.6));const has=n=>got.includes(n);const z=u>=0?t*2.2:0,o=(i,r)=>[cs(z+i)*r,-9+sn(z+i)*r*.3];if(u<0&&!has('dalc'))c='#a9cfe0';
     g=(has('cutC')?[0,2.1,4.2].map(i=>{const[x,y]=o(i,13);return p(el(x,y,4,2.6),'#ff8a1f',1.2)}).join(''):'')+(has('cutD')?[1,3.1,5.2].map(i=>{const[x,y]=o(i,11);return at(x,y,1,p(rr(-4.6,-1.9,9.2,3.8,1.8),'#4fb84a',1.2),i*50)}).join(''):'')+(u>=0?bub(t,8,17,3,-9,'#ffe0a0'):'')}
-  else if(u>=0&&s?.it?.k=='chana'){c=mix('#c9d8cf','#b5561c',cl(u,.15,.6));g=Array.from({length:10},(_,i)=>{const y=-9+cs(i*2.4)*4+sn(t*8+i*2)-(1-es(cl(u,i*.012,.08+i*.012)))*20;return p(el(sn(i*2.4)*(8+i),y,3.6,3),mix('#ffe9b8','#d99a4a',cl(u,.2,.8)),1.1)}).join('')+bub(t,9,18,4,-9,'#ffe0a0')+(u>.75?leaf(-5,-10,-20,.7)+leaf(7,-8,20,.6):'')}
+  else if(u>=0&&/chana|moth/.test(s?.it?.k)){const mo=s.it.k=='moth';c=mix('#c9d8cf',mo?'#cf4a18':'#b5561c',cl(u,.15,.6));g=Array.from({length:10},(_,i)=>{const y=-9+cs(i*2.4)*4+sn(t*8+i*2)-(1-es(cl(u,i*.012,.08+i*.012)))*20;return mo?sprout(sn(i*2.4)*(8+i),y,i*50):p(el(sn(i*2.4)*(8+i),y,3.6,3),mix('#ffe9b8','#d99a4a',cl(u,.2,.8)),1.1)}).join('')+bub(t,9,18,4,-9,'#ffe0a0')+(u>.75?leaf(-5,-10,-20,.7)+leaf(7,-8,20,.6):'')}
   else if(u>=0&&s?.it?.k=='tamar'){const m=cl(u,.1,.55);c=mix('#c9a07a','#5a2410',m);g=(m<1?[-10,4].map((x,i)=>at(x,-9+sn(t*6+i*2)-(1-es(cl(u,i*.04,.1+i*.04)))*20,(1-m*.8)*.5,RAWART.tamar)).join(''):'')+bub(t,10,18,4,-9,'#e8a070')}
   else if(u>=0){const m=cl(u,.6,.85);c=mix('#a9cfe0','#ffcf3a',m);g=[-12,0,12].map((x,i)=>{const y=-9+sn(t*7+i*2)*1.3-(1-es(cl(u,i*.03,.1+i*.03)))*22;return m<1?at(x,y,1-m*.6,p(el(0,0,7.4,5),mix('#c98a42','#ffdc6a',cl(u,.15,.5)),1.6)+ln('M-4-1q2-2 4-2','#fff9',1.4)):''}).join('')+(m<1?bub(t,10,19,4,-9):at(0,-8,.7,PART.aloo))}
-  const st=u>=0&&(sm||u>.55||s?.it?.k=='chana');return flame(t,u)+KIT.pot+q(el(0,-8.4,21.6,6.4),c)+g+(st?ladle(cs(t*5)*8,-9+sn(t*5)*2.4,0,c):'')+(u>=0?steam(t,0,-20,3):'')},
+  const st=u>=0&&(sm||u>.55||/chana|moth/.test(s?.it?.k));return flame(t,u)+KIT.pot+q(el(0,-8.4,21.6,6.4),c)+g+(st?ladle(cs(t*5)*8,-9+sn(t*5)*2.4,0,c):'')+(u>=0?steam(t,0,-20,3):'')},
 filter(u,t){const lv=u<0?0:es(cl(u,.2,1)),run=u>=.12&&u<1,L=19-lv*13;return KIT.filterB+(lv>0?q(`M${-12.4-lv*1.2} ${L}h${24.8+lv*2.4}L12 20q-12 4-24 0z`,lg('#7a3d1c','#2c1006')):'')+(run?q(el(0,-1+((t*2.6)%1)*(L),1.5,2.4),'#4a230f'):'')+p('M-15-21h30v20h-30z',lg('#ffe28a','#e8ab35','#a86a1a'),2.2)+ln('M-15-12h30','#d4161f',2.2)+dots('#d4161f',1.3,[-8,-6.5],[0,-6.5],[8,-6.5])+shine('M-10-18v12',2.4)+p(rr(-18,-3,36,6,3),lg('#fff0b0','#cf8f25'),2)+(u>=0&&u<.24?q(el(0,-21,13,3),'#54260f')+at(16,-38,1,p('M-10-6h18l3 14h-22z',lg('#fff','#9aa9b5'),1.6)+p('M-11 0l-9-3 2-3 9 2z','#c6d0d8',1.4)+(u>.05?q('M-19-4q-2 12-1 20h3q-1-10 1-19z','#a9e4f8'):''),-14):p(rr(-17,-26,34,6,3),lg('#fff0b0','#cf8f25'),2)+p(el(0,-28,3.4),gr('#ff8a7a','#d4161f','#7d0a08'),1.6))+(run?steam(t,0,-30,2,.6):'')}};
 /* what goes in the fryer: where each piece floats and how it looks at c (0 raw, 1 done) */
 const FRY={vadab:[[[-10,-5],[9,-4]],(x,y,c)=>VADs(x,y,c)],
@@ -405,6 +467,25 @@ SCENE.bowl=(u,t,s)=>{const got=u>=0?COMBO.bhelx.need:s?.got||[],has=n=>got.inclu
   const it=n.map(([i,f],j)=>{const a=i*2.4+(run?u*9:0),r=Math.sqrt(((i*1.7)%15+.6)/15.6),h=run?Math.max(0,sn(t*7+j*1.9))*17:0;return[sn(a)*r*21,-3+cs(a)*r*6-(has('muri')?2:0)-h,f]}).sort((a,b)=>a[1]-b[1]).map(([x,y,f])=>f(x,y)).join('');
   return p(el(0,-4,28,9.6),lg('#ffffff','#aebbc5'),2)+q(el(0,-3,24,7.4),'#6f7f8b')+(has('imli')?q(el(0,-1.6,17,4.6),'#6e2c12'):'')+it+(run?at(sn(t*7)*11,-4+cs(t*7)*2,1,ln('M0 0L13-25',K,5.6)+ln('M0 0L13-25','#ffb27a',3)+p(el(-1,2,5.4,3.6),'#ffb27a',1.5)):'')
   +p('M-28-4Q-24 22 0 22T28-4Q22 6 0 6T-28-4z',lg('#ffffff','#c3d0d9','#71808d'),2.2)+ln('M-24 7q24 12 48 0','#e8326f',2.6)+shine('M-21 5q2 6 7 10',2.2)};
+FRY.bvb=[[[-11,-6],[10,-5]],(x,y,c)=>p(el(x,y,9.6,8),gr(mix('#fffbe0','#ffd87a',c),mix('#f7dc84','#e8982a',c),mix('#c99a34','#9a500e',c)),1.7)+ln(`M${x-5} ${y-3}q2-3 6-3`,'#fff6d6',1.8)];
+FRY.kandab=[[[-14,-5],[0,-7],[13,-4]],(x,y,c,i)=>fritter(x,y,.74,mix('#f7dc94','#d98522',c),i*70+sn(c*20+i)*6)];
+/* pav bhaji on the big tawa: vegetables gather, get mashed, turn red */
+const tawa0=SCENE.tawa;SCENE.tawa=(u,t,s)=>{if(s?.mix!='bhaji'&&s?.it?.k!='bhajiX')return tawa0(u,t,s);
+  const got=u>=0?COMBO.bhaji.need:s?.got||[],has=n=>got.includes(n),m=cl(u,.08,.62),w=sn(t*8)*.6;let g='';
+  if(u>=0&&m>.1)g+=p(`M${-22+w} 6q-2-${5+m*3} 7-${7+m*2} 5-${3+m*4} 13-${3+m*3} 9-2 13 4 9 1 9 6-5 8-21 8T${-22+w} 6z`,gr(mix('#ffd23a','#ff9a5a',m),mix('#f0b02a','#e0501c',m),mix('#b57a14','#94280a',m)),1.8)+ln('M-14 5q5-4 9 0t9-1 8 1','#ffc09a88',1.6);
+  const k=1-m*.75,add=(n,a,f)=>{if(has(n))a.forEach(([x,y],i)=>{g+=at(x*(1-m*.15),y+(u>=0?sn(t*9+i*2)*.7:0),Math.max(.3,k),f(i))})};
+  if(m<1){add('aloo',[[-14,3],[-9,7],[-16,8]],()=>p(el(0,0,5.4,4),gr('#fff19a','#ffc928','#cf8a0c'),1.3));add('matar',[[-3,0],[2,-2],[0,3],[5,1]],()=>p(el(0,0,2.8,2.5),gr('#d4f79a','#5fbf3a','#23791f'),1));add('cutT',[[10,3],[15,6],[12,9]],i=>cubes(TOM,[0,0,i*30]));add('cutP',[[-4,9],[2,11],[6,8]],i=>cubes(CAP,[0,0,i*40]))}
+  if(u>.62)g+=gpea(4,13,4,5)+cubes(CAP,[-8,4,20],[8,7,-20])+(u>.8?leaf(-3,1,-20,.7)+leaf(9,3,30,.6):'');
+  const b=u>=0&&u<.9?Math.abs(sn(t*8)):0,X=sn(t*2.3)*11;
+  return flame(t,u)+KIT.tawa+g+(u>=0&&u<.9?at(X-2,4-b*11,1,ln('M0-3L10-28',K,5.6)+ln('M0-3L10-28','#ffb27a',3)+p(rr(-8,-4,16,5,2),lg('#ffffff','#9aa9b5'),1.6)):'')+(u>=0?steam(t,-2,-4,3):'')};
+/* the sandwich press: fillings stack up, the lid closes, it comes out striped */
+SCENE.toaster=(u,t,s)=>{const got=u>=0?COMBO.sandw.need:s?.got||[],has=n=>got.includes(n),shut=u<0?0:es(cl(u,.05,.18))*(1-es(cl(u,.82,.92))),hot=u>=.18&&u<.82,done=u>=.8,j=hot?sn(t*30)*.3:0;let g='';
+  if(done)g=toastie(0,-1,.78);else{if(has('slice'))g+=p('M-18 1L-13-5h26l5 6v4h-36z',lg('#fff6de','#e0a558'),1.5);if(has('hari'))g+=ln('M-14 0q4-3 7 0t7 0 7 0 7-1','#5fb83a',2.8);if(has('cutK'))g+=kheera(-8,-2,5)+kheera(2,-3,5)+kheera(10,-1,5);if(has('cheese'))g+=p('M-14-5h26l4 5-5 1-3 3-3-4h-19z','#ffd23a',1.3)}
+  const lid=(1-shut)*1;
+  return p(rr(-27,4,54,15,5),lg('#ff8a4a','#d4161f','#7d0a12'),2.2)+p('M-26 5L-20-4h40l6 9z',lg('#6c7681','#2b3037'),2)+ln('M-17 3l3-6M-9 3l2-6M0 3v-6M9 3l-2-6M17 3l-3-6','#15181c',1.8)
+  +(lid>.02?at(0,-5,1,p(`M-22 0l3-${22*lid}h38l3 ${22*lid}z`,lg('#ff8a4a','#c4161f'),2.1)+(lid>.4?p(`M-18-2l2.500-${17*lid}h31l2.500 ${17*lid}z`,lg('#4e5661','#2b3037'),1.3)+[-9,0,9].map(x=>ln(`M${x} -4v-${12*lid}`,'#15181c',1.8)).join(''):'')):'')+g
+  +(shut>.02?at(j,-shut*2,1,p(`M-26 4q0-${15*shut} 9-${15*shut}h34q9 0 9 ${15*shut}z`,lg('#ff9a5a','#e0262c','#8d0a14'),2.2)+(shut>.8?ln('M-15-6h30','#ffd21f',2)+p(rr(-9,-16,18,6,3),'#23262c',1.6):'')):'')
+  +p(el(-18,12,2.4),hot?'#ffb01f':'#6a1018',1.2)+p(el(-10,12,2.4),done?'#5dff8a':'#6a1018',1.2)+ln('M2 12h16','#ffd21f',2)+(hot?steam(t,0,-13,4,.8):done?steam(t,0,-14,2,.6):'')};
 const LOCKC=['#ff4f8b','#54c8e0'];
 const ART={...Object.fromEntries(Object.entries(PART).map(([k,v])=>['p-'+k,v])),...Object.fromEntries(Object.entries(RAWART).map(([k,v])=>['r-'+k,v])),...Object.fromEntries(Object.entries(CUT).map(([k,v])=>['c-'+k,v])),
 ...Object.fromEntries(Object.keys(SCENE).map(k=>[k,at(0,1,.88,SCENE[k](-1,0))])),
@@ -412,6 +493,7 @@ key:p(el(-9,0,10),'#fff')+q(el(-9,0,4),K)+p('M0-3.5h23v10h-6v-4h-4v4h-5v-4H0z','
 cloche:p('M-25 8Q-25-19 0-19T25 8z',lg('#ffffff','#d3dde4','#8b99a5'),2.2)+ln('M-21 3h42','#ff4f8b',2.6)+p(el(0,-21,4.4),gr('#ff9a8a','#d4161f','#7d0a08'),1.8)+p(rr(-29,8,58,8,4),lg('#5f8cf0','#1c3f9c'),2.2)+shine('M-17-1q3-9 10-11',3),
 box:p('M-22-6h44v25q-22 4-44 0z',lg('#f5b878','#c97b36','#7d4210'),2.2)+p('M-22-6l-8-9h23l7 9zM22-6l8-9H7L0-6z',lg('#ffd9a0','#e8a052'),2)+q('M-4.5-5h9v25h-9z',lg('#ff8ab2','#d42468'))+dots('#ffd21f',2.4,[-13,7],[13,7])+shine('M-18 0v9',2),
 pick:p('M-6 22c-9 0-14-9-17-16-1-4 4-6 7-3l4 4v-23q0-5 4-5t4 5v12q0-4 4-4t4 4v2q0-4 4-3t4 4v3q0-3 3-3t3 4v7c0 9-6 12-11 12z',lg('#ffd9b0','#ffb27a','#d9804a'),2.2)+ln('M0-4v8M8-2v7M15 1v6',K,1.8)+p('M-9 15h24v7H-7z',lg('#fff0a0','#f0a81a'),1.8)+dots('#d4161f',1.4,[-2,18.5],[4,18.5],[10,18.5]),
+train:TRAIN(),
 shuffle:ln('M-22-11h8c14 0 14 22 28 22h7M-22 11h8c14 0 14-22 28-22h7',K,9)+ln('M-22-11h8c14 0 14 22 28 22h7','#e8262c',4.8)+ln('M-22 11h8c14 0 14-22 28-22h7','#3a6be0',4.8)+p('M17-20l12 9-12 9z','#3a6be0')+p('M17 2l12 9-12 9z','#e8262c')+shine('M-21-12h6M-21 10h6',1.4),
 heart:p('M0 21C-34-1-24-22-10-20Q-3-19 0-12 3-19 10-20C24-22 34-1 0 21z',lg('#ff6a6a','#e8262c','#8d0a14'),2.4)+shine('M-14-13q-4 3-4 8',2.6),
 heart0:p('M0 21C-34-1-24-22-10-20Q-3-19 0-12 3-19 10-20C24-22 34-1 0 21z','#d9c9a6',2.4),
@@ -425,10 +507,13 @@ const ic=k=>`<svg viewBox="-30 -30 60 60" aria-hidden="true"><use href="#${k}" x
 /* part placement on a plate */
 const LAY={idliC:{idli:[-5,-3,1],cchut:[15,12,.5]},vadaC:{vada:[-4,-3,1],cchut:[15,12,.5]},idliS:{idli:[-5,-4,1],sambar:[14,11,.58]},idliT:{idli:[0,-7,1],cchut:[-13,12,.5],rchut:[13,12,.5]},dosaP:{dosa:[0,-4,1],cchut:[13,13,.5]},dosaM:{aloo:[-15,-5,.75],dosa:[2,-3,.95],rchut:[14,13,.5]},idliP:{idli:[0,0,1.12],ghee:[0,1,.85],podi:[0,2,1]},vadaS:{vada:[-4,-4,1],sambar:[14,11,.58]},podiS:{idli:[-5,-4,1],podi:[-5,-1,.9],sambar:[14,11,.58]},dosaG:{aloo:[-15,-5,.75],dosa:[2,0,1],podi:[3,4,.95]},combo:{idli:[-11,-6,.78],vada:[11,-7,.78],sambar:[0,12,.6]},coffeeD:{coffee:[0,2,1.1],milk:[0,3,1.1]},
 paniD:{puri:[-7,-4,.92,'puri'],aloo:[-7,-4,.92,'fill'],hari:[18,9,.47,'matka']},chaiD:{chai:[0,3,1.15],milk:[0,-13.6,1.05,'froth']},sevP:{papdi:[0,2,1.02],aloo:[0,1,1,'mash'],cutO:[0,1,1,'onion'],imli:[0,0,1,'drizzle'],sev:[0,0,1]},bhelD:{bhelx:[0,2,1.1],sev:[0,-4,.85]},dahiP:{puri:[0,1,1.05,'puri'],aloo:[0,1,1.05,'fill'],curd:[0,2,.95],imli:[0,0,.95],sev:[0,-1,.9]},samC:{chole:[0,8,1.05],samosa:[0,-6,.95],hari:[1,4,.85,'green']},tikC:{tikki:[0,-1,1.05],chole:[-1,2,.82],curd:[2,-3,.72],imli:[0,-2,.8]},vadD:{bhalla:[0,1,1.05],curd:[0,0,1.12],imli:[0,-1,.9],masala:[0,0,1,'dust']}};
-const SEASON=['sev','masala','podi','curd'];for(const d of['sevP','bhelD','dahiP','samC','tikC','vadD'])for(const k in LAY[d]){const m={imli:'drizzle',sev:'sev',curd:'curd',chole:'chole'}[k];if(m&&!LAY[d][k][3])LAY[d][k][3]=m}
+Object.assign(LAY,{kandD:{kbhaji:[-5,-1,1.05],hari:[17,10,.5]},cutChai:{chai:[0,3,1,'two'],milk:[0,3,1,'froth2']},vadaP:{pav:[0,0,1.05,'open'],bvada:[0,1,1.02,'one'],hari:[0,4,1,'greenin'],imli:[0,0,.95,'redin']},pavB:{pav:[12,-6,.82],bhaji:[-6,3,.86],butter:[-7,-2,.72]},misalP:{pav:[14,-5,.72],usal:[-6,3,.95],sev:[-6,-3,.52,'sev'],cutO:[-6,-4,.55,'onion']},sandD:{sandw:[0,1,1.04],sev:[0,-3,.62,'sev']}});
+const SEASON=['sev','masala','podi','curd','butter'];for(const d of['sevP','bhelD','dahiP','samC','tikC','vadD'])for(const k in LAY[d]){const m={imli:'drizzle',sev:'sev',curd:'curd',chole:'chole'}[k];if(m&&!LAY[d][k][3])LAY[d][k][3]=m}
 const PLATE=p(el(0,8,30,14.6),lg('#ffffff','#cfd9e0','#7f8e9a'),2)+q(el(0,7.4,26.4,11.8),lg('#a9b7c2','#f2f7fa'))+q(el(0,7,24,10.2),gr('#7fe06a','#2fa84a','#0d6b38'))+ln('M-22 7h44','#c9f5a0',1.3)+ln('M-14 7l-4-5M-14 7l-4 5M-5 7l-4-7M-5 7l-4 7M5 7l4-7M5 7l4 7M14 7l4-5M14 7l4 5','#0d6b3888',1)+Array.from({length:14},(_,i)=>q(el(28*Math.cos(i*.449),7.8+13.2*Math.sin(i*.449),1),i%2?'#d4161f':'#ffb01f')).join('');
 const PLATE2=p(Array.from({length:41},(_,i)=>{const a=i/40*2*PI,z=i%2?1:.95;return`${i?'L':'M'}${(30*z*cs(a)).toFixed(1)} ${(8+15*z*sn(a)).toFixed(1)}`}).join('')+'z',lg('#c9d070','#8a9a35','#4f5c18'),2)+q(el(0,7.4,24.6,11),gr('#b5c455','#7d8f2e','#56661c'))+ln('M-22 7h44M-12 7l-5-6M-12 7l-5 6M0 7l-5-8M0 7l-5 8M12 7l-5-7M12 7l-5 7','#dbe58a88',1.1);
-const dishSvg=(d,have,nw)=>`<svg viewBox="-30 -26 60 56" aria-hidden="true">${d=='coffeeD'||d=='chaiD'?'':CHAAT.includes(d)?PLATE2:PLATE}${Object.entries(LAY[d]).map(([k,[x,y,z,a]])=>{const A=a?TOP[a]:PART[k],g=at(x,y,z,typeof A=='function'?A(have):A),n=nw?.includes(k);return`${n?`<g opacity=".2">${g}</g>`:''}<g ${n?`class="nw${SEASON.includes(k)?' fall':''}"`:''} opacity="${!have||have.includes(k)?1:.2}">${g}</g>`}).join('')}</svg>`;
+/* Mumbai food comes on newspaper over a steel plate */
+const PLATE3=p(el(0,8,30,14.6),lg('#ffffff','#cfd9e0','#7f8e9a'),2)+p('M-24 0L18-5l7 14L-14 19z','#fbf6e6',1.4)+ln('M-17 3l12-1.500M-15 7l12-1.500M-13 11l12-1.500M3 1l13-1.500M5 5l13-1.500M7 9l13-1.500M-9 15l12-1.500','#9a948466',1.5);
+const dishSvg=(d,have,nw)=>`<svg viewBox="-30 -26 60 56" aria-hidden="true">${['coffeeD','chaiD','cutChai'].includes(d)?'':MUMBAI.includes(d)?PLATE3:CHAAT.includes(d)?PLATE2:PLATE}${Object.entries(LAY[d]).map(([k,[x,y,z,a]])=>{const A=a?TOP[a]:PART[k],g=at(x,y,z,typeof A=='function'?A(have):A),n=nw?.includes(k);return`${n?`<g opacity=".2">${g}</g>`:''}<g ${n?`class="nw${SEASON.includes(k)?' fall':''}"`:''} opacity="${!have||have.includes(k)?1:.2}">${g}</g>`}).join('')}</svg>`;
 const fur=c=>gr(mix(c,W,.45),c,mix(c,D,.32));
 const mou=(y,m,w=7)=>m==1?ln(`M${-w} ${y+5}q${w}-7 ${2*w} 0`,K,2.8):m==2?p(`M${-w-1} ${y-1}h${2*w+2}q-1 13-${w+1} 13t-${w+1}-13z`,'#8d1230',1.8)+q(el(0,y+8,w*.6,3),'#ff7a9a')+q(`M${-w+1} ${y}h${2*w-2}v2.4h${2-2*w}z`,'#fff'):p(`M${-w} ${y}q${w} 10 ${2*w} 0z`,'#8d1230',1.6)+q(el(0,y+3.6,w*.4,1.4),'#ff7a9a');
 /* customers in the sweet and simple style: round heads, dot eyes, thin brown lines. mood 0 waiting, 1 angry, 2 delighted */
@@ -561,19 +646,19 @@ return sky('#1c0c3c','#5a1a5c','#d9562a')+stars(26,'#ffe9a8')+burst(52,92,.9,'#f
 /* counter, tray, shelf, stove top */
 const SHX=i=>44+i%5*68,SHY=i=>317+(i/5|0)*61;
 const strand=(x,n)=>Array.from({length:n},(_,i)=>p(el(x,288+i*6.4,3.7),i%2?gr('#ffd08a','#ff8a1f','#c9520a'):gr('#fff6a0','#ffd21f','#d9960c'),1)).join('');
-const front=v=>{const cloth=[['#ff5a4a','#d4161f','#8d0a10'],['#c07af0','#7f2fb0','#451062']][v],wall=[['#119a60','#0a6b42'],['#18a7a0','#0a6070']][v],cab=[['#16246e','#2b46b8'],['#5a1038','#a82a5c']][v];
+const front=v=>{const cloth=[['#ff5a4a','#d4161f','#8d0a10'],['#c07af0','#7f2fb0','#451062'],['#5f8cf0','#2457c5','#12307a']][v],wall=[['#119a60','#0a6b42'],['#18a7a0','#0a6070'],['#e8604a','#a82a2a']][v],cab=[['#16246e','#2b46b8'],['#5a1038','#a82a5c'],['#0c3a4a','#17708a']][v];
 let fr=p('M-6 222h372v62H-6z',lg(...cloth),2.2)+[8,186].map(x=>p(rr(x,228,166,50,12),lg('#fff0a0','#ffd21f','#eda50f'),2.2)+`<rect x="${x+4}" y="232" width="158" height="42" rx="9" fill="none" stroke="#d4161f" stroke-width="1.2" stroke-dasharray="2 4"/>`).join('')+q('M-2 284h364v230H-2z',lg(...wall))+Array.from({length:60},(_,i)=>q(`M${(i%12)*32+(i/12|0)%2*16-8} ${418+(i/12|0)*13}l5 6-5 6-5-6z`,'#ffffff14')).join('')+ln('M0 284.6h360',K,2.4)+p(rr(3,287,354,123,11),lg('#d98a45','#a5561f','#6b3210'),2.2)+ln('M10 291h340','#ffc98a88',1.6);
 for(let i=0;i<10;i++){const x=SHX(i)-32,y=SHY(i)-28;fr+=`<rect x="${x}" y="${y}" width="64" height="57" rx="8" fill="${lg('#4a2008','#7d3f16','#96521f')}" stroke="${K}" stroke-width="1.8"/>`+q(rr(x+2,y+47,60,8,4),lg('#ffcf8f','#c97f3a'))+ln(`M${x+5} ${y+47}h54`,'#ffe6bf',1.4)}
 fr+=p('M-6 459h372v50H-6z',lg('#ffdf6a','#f5b81f','#c97f0c'),2.2)+ln('M0 463.5h360','#fff6c8',1.8)+Array.from({length:24},(_,i)=>q(`M${i*15.6} 505l6-8 6 8z`,i%2?'#d4161f':'#0f8f4d')).join('')
 +q('M0 506h360v164H0z',lg(...cab))+Array.from({length:40},(_,i)=>q(el(18+(i%10)*36,530+(i/10|0)*36,1.6),'#ffffff22')).join('')+pet(504,'#ff8a1f','#ffd21f')+p('M-6 667h372v82H-6z',lg(...cloth),2.2)+ln('M0 672h360','#ffd21f',2)+[20,340].map(x=>flower(x,706,.85,'#ffd21f')+leaf(x-9,724,40,.9)+leaf(x+9,724,-40,.9)).join('');
 return fr};
-const scene=()=>{$('bg').innerHTML=SCENERY[rest]();$('front').innerHTML=front(rest);document.body.style.backgroundColor=['#d4161f','#6a2496'][rest]};
+const scene=()=>{$('bg').innerHTML=SCENERY[rest]();$('front').innerHTML=front(rest);document.body.style.backgroundColor=['#d4161f','#6a2496','#1c4aa8'][rest]};
 document.body.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">${flower(30,30,1.1,'#ffd21f')}${flower(90,90,1.1,'#ff4f8b')}${at(90,30,1,p('M0-12l9 12-9 12-9-12z','#0f8f4d'))}${at(30,90,1,p('M0-12l9 12-9 12-9-12z','#18a7c9'))}</svg>`)}")`;
 
 /* ---------- state ---------- */
 const BOO={cloche:['Finish an order','Completes one waiting order for you'],box:['Tiffin box','Packs up to 5 shelf items into one space'],pick:['Pick any tile','Take an ingredient from anywhere in the columns'],shuffle:['Shuffle','Mixes up the columns']};
 /* utensil upgrades, bought with rupees: names and the price of each level */
-const UTEN={board:'Knife and board',steamer:'Idli steamer',fryer:'Kadhai',tawa:'Tawa',pot:'Cooking pot',grinder:'Mixer grinder',filter:'Coffee filter',bowl:'Mixing bowl',kettle:'Chai kettle'},KITS=[['board','steamer','fryer','tawa','pot','grinder','filter'],['board','fryer','pot','tawa','grinder','bowl','kettle']],UPC=[80,160,280],lvl=k=>S.up[k]||0,secs=k=>STN[k][1]*(1-.17*lvl(k));
+const UTEN={board:'Knife and board',steamer:'Idli steamer',fryer:'Kadhai',tawa:'Tawa',pot:'Cooking pot',grinder:'Mixer grinder',filter:'Coffee filter',bowl:'Mixing bowl',kettle:'Chai kettle',toaster:'Sandwich press'},KITS=[['board','steamer','fryer','tawa','pot','grinder','filter'],['board','fryer','pot','tawa','grinder','bowl','kettle'],['board','fryer','tawa','pot','grinder','kettle','toaster']],UPC=[80,160,280],lvl=k=>S.up[k]||0,secs=k=>STN[k][1]*(1-.17*lvl(k));
 let S={v:2,day:1,max:1,coins:0,gems:200,boo:{cloche:3,box:3,pick:3,shuffle:3},up:{},look:false,r:0,prog:[],speed:1,mute:false,music:true,run:null},G=null,on=false,view='home',mode=null,last=0;
 const KEY='tadka-pop-2',keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}},save=()=>{keep();push()};
 /* ---------- progress also lives in the player's own Claude account, so it reaches every device ----------
@@ -583,7 +668,7 @@ const KEY='tadka-pop-2',keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S)
 const NEWP={full:0,inf:0,coins:0,gems:200,boo:{cloche:3,box:3,pick:3,shuffle:3}},cp=o=>JSON.parse(JSON.stringify(o)),num=(x,d)=>Number.isFinite(x)?x:d;
 const purseOf=s=>cp({coins:s.coins,gems:s.gems,boo:s.boo,full:s.full||0,inf:s.inf||0});
 const progOf=s=>{const a=(s.prog||[]).map(x=>x||null);a[s.r]={day:s.day,max:Math.max(s.max,a[s.r]?.max||1)};return Array.from(a,x=>x||null)};
-const packUp=s=>cp({v:1,...purseOf(s),up:s.up,prog:progOf(s),early:!!s.early,r:s.r});
+const packUp=s=>cp({v:1,...purseOf(s),up:s.up,prog:progOf(s),early:+s.early||0,r:s.r});
 const alike=(a,b)=>!!a&&!!b&&JSON.stringify([a.full||0,a.inf||0,a.coins,a.gems,Object.entries(a.boo).sort(),Object.entries(a.up).sort(),a.prog.map(x=>x&&x.max),a.early])==JSON.stringify([b.full||0,b.inf||0,b.coins,b.gems,Object.entries(b.boo).sort(),Object.entries(b.up).sort(),b.prog.map(x=>x&&x.max),b.early]);
 /* returns true when the account knew something this device did not */
 const mergeIn=(s,c)=>{if(!c||c.v!=1)return false;const before=packUp(s),b=(s.sent&&c.w==s.sent.w?s.sent.purse:s.base)||NEWP,fresh=!s.base&&!s.sent&&alike(before,packUp({...s,...cp(NEWP),up:{},prog:[],r:0,day:1,max:1,early:false}));
@@ -593,7 +678,7 @@ const mergeIn=(s,c)=>{if(!c||c.v!=1)return false;const before=packUp(s),b=(s.sen
   /* lives: whichever device changed them last counts; if both did, the longer wait does */
   const lf=s.full||0,bf=b.full||0,cf=num(c.full,0);s.full=cf==bf?lf:lf==bf?cf:Math.max(lf,cf);s.inf=Math.max(s.inf||0,num(c.inf,0));
   s.up={...s.up};for(const k in c.up||{})s.up[k]=Math.max(s.up[k]||0,num(c.up[k],0));
-  s.early=!!(s.early||c.early);if(!s.early)delete s.early;
+  s.early=Math.max(+s.early||0,+c.early||0);if(!s.early)delete s.early;
   const mine=progOf(s);s.prog=Array.from({length:Math.max(mine.length,(c.prog||[]).length)},(_,i)=>{const l=mine[i],o=c.prog?.[i];if(!o)return l||null;if(!l||o.max>l.max)return{day:num(o.day,1),max:num(o.max,1)};return l});
   if(fresh)s.want=c.r;
   const g=s.prog[s.r];s.max=g.max;s.nd=g.day;s.base=purseOf(c);delete s.sent;return!alike(before,packUp(s))};
@@ -619,7 +704,7 @@ const toCode=()=>{const b=btoa(JSON.stringify(packUp(S)));return'TADKA-'+sum(b)+
 const fromCode=t=>{const m=t.replace(/\s+/g,'').match(/TADKA-([a-z0-9]+)-([A-Za-z0-9+/=]+)/);if(!m||sum(m[2])!=m[1])return null;try{const c=JSON.parse(atob(m[2]));return c.v==1&&Array.isArray(c.prog)?c:null}catch{return null}};
 const loadCode=c=>{const n=(x,d,hi=1e7)=>Math.min(hi,Math.max(0,Math.floor(num(x,d)))),day=x=>Math.min(LAST,Math.max(1,n(x,1)));
   S.coins=n(c.coins,0);S.gems=n(c.gems,200);for(const k in BOO)S.boo[k]=n(c.boo?.[k],3,9999);S.up={};for(const k in UTEN)if(c.up?.[k])S.up[k]=n(c.up[k],0,3);
-  S.full=Math.min(num(c.full,0),Date.now()+LIVES*BACK);S.inf=Math.min(num(c.inf,0),Date.now()+36e5);if(c.early)S.early=true;else delete S.early;
+  S.full=Math.min(num(c.full,0),Date.now()+LIVES*BACK);S.inf=Math.min(num(c.inf,0),Date.now()+36e5);if(c.early)S.early=Math.min(OPEN-1,n(+c.early,0));else delete S.early;
   S.prog=Array.from({length:OPEN},(_,i)=>c.prog[i]?{day:day(c.prog[i].day),max:Math.min(LAST+1,Math.max(1,n(c.prog[i].max,1)))}:null);rest=S.r=Math.min(OPEN-1,n(c.r,0));const g=S.prog[rest]||{day:1,max:1};S.day=g.day;S.max=g.max;S.run=null;
   delete S.base;delete S.sent;scene();setTune(rest);open(S.day);save()};
 /* ---------- lives ----------
@@ -665,6 +750,7 @@ ready(){bell(1318,.1,0,'fx',.5)},dish(){run([2,3,5],.075,.34);bell(2093,.06,.2)}
 served(){run([0,2,3,5,7],.07,.36);[0,.09,.2].forEach((w,i)=>bell(2300+i*260,.055,.34+w,'fx',.5));TAB.dha(.5,0,'fx')},
 coin(){tone(988,.08,{v:.13,type:'triangle',w:.5});tone(1319,.34,{v:.15,type:'triangle',w:.58});bell(2637,.05,.58,'fx',.4)},
 arrive(){[0,.06,.13,.19].forEach((w,i)=>bell(3100+(i%2)*420,.028,w,'fx',.22));pluck(deg(3),{v:.2,w:.05});pluck(deg(5),{v:.2,w:.17})},
+train(){[0,.3].forEach(w=>{tone(370,.2,{v:.13,w,type:'triangle',atk:.02});tone(466,.2,{v:.1,w,type:'triangle',atk:.02})});for(let i=0;i<6;i++)hit(300+(i%2)*160,.07,{v:.42,q:.9,w:.55+i*.12+(i%2)*-.04})},
 key(){hit(2900,.03,{v:.5});hit(1700,.04,{v:.45,w:.1});tone(240,.09,{v:.4,to:130,w:.1});run([3,5,7,8],.07,.32,.2)},
 crate(){hit(700,.12,{v:.5,q:.8});hit(1900,.05,{v:.4,w:.05});tone(210,.12,{v:.4,to:110,w:.03});run([4,6],.07,.26,.1)},
 no(){tone(196,.12,{v:.3,to:150,type:'triangle'});tone(165,.16,{v:.3,to:120,type:'triangle',w:.11})},
@@ -674,7 +760,7 @@ win(){run([0,1,2,3,4,5,6,7],.075,.34);['dha','ti','dha','dha','ti','dha','dha','
 lose(){[4,3,2,1,0].forEach((d,i)=>pluck(deg(d-5),{v:.38,w:i*.17,dur:1.8,slide:1.05}));TAB.ge(.7,.86,'fx')}};
 const fx=(k,...a)=>{if(S.mute)return;try{au();fg=FV[k]||1;FX[k](...a)}catch{}finally{fg=1}};
 /* steady cooking noises, faded in and out with each station: filter, frequency, Q, level, wobble */
-const LOOPK={kettle:['bandpass',900,1.2,.12,11],tawa:['highpass',3800,.4,.085,9],fryer:['bandpass',4300,.5,.16,13],steamer:['highpass',5200,.4,.045,2],pot:['lowpass',420,3,.3,7],filter:['bandpass',1500,5,.05,5]},LP={};
+const LOOPK={toaster:['bandpass',3400,.6,.13,10],kettle:['bandpass',900,1.2,.12,11],tawa:['highpass',3800,.4,.085,9],fryer:['bandpass',4300,.5,.16,13],steamer:['highpass',5200,.4,.045,2],pot:['lowpass',420,3,.3,7],filter:['bandpass',1500,5,.05,5]},LP={};
 const loopOn=(k,v)=>{if(!ac||!bus)return;let l=LP[k];if(!l){if(!v)return;const g=ac.createGain();g.gain.value=0;l=LP[k]={g,v:0};
     if(k=='grinder'){l.o=[92,184.6,277].map((f,i)=>{const o=ac.createOscillator(),h=ac.createGain();o.type='sawtooth';o.frequency.value=f;h.gain.value=[.09,.05,.03][i];o.connect(h).connect(g);o.start();return o});const s=ac.createBufferSource(),f=ac.createBiquadFilter(),h=ac.createGain();s.buffer=NZ;s.loop=true;f.type='bandpass';f.frequency.value=2100;f.Q.value=.7;h.gain.value=.13;s.connect(f).connect(h).connect(g);s.start();const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3400;g.connect(lp).connect(bus.fx)}
     else{const[t,fq,Q,lv,wb]=LOOPK[k],s=ac.createBufferSource(),f=ac.createBiquadFilter(),h=ac.createGain(),o=ac.createOscillator(),d=ac.createGain();s.buffer=NZ;s.loop=true;f.type=t;f.frequency.value=fq;f.Q.value=Q;h.gain.value=lv;o.frequency.value=wb;d.gain.value=lv*.45;o.connect(d).connect(h.gain);s.connect(f).connect(h).connect(g).connect(bus.fx);s.start(0,Math.random());o.start()}}
@@ -752,7 +838,7 @@ function serve(it,o,d){
 }
 function finishDish(o,d){
   d.done=true;fx('dish');o.hp=1;setTimeout(()=>{o.hp=0;if(G?.act.includes(o))sync()},1100);const[x,y]=slotXY(o,d),s=G.act.indexOf(o);if(d.d=='paniD')ghost(dishSvg(d.d).replace('</svg>',`<g class="dunk">${ball(0,0,6.6)}</g></svg>`),x,y,s?272:88,100,'plate',1000);else ghost(dishSvg(d.d),x,y,s?272:88,100);
-  if(o.dishes.every(e=>e.done)){const c=o.dishes.reduce((t,e)=>t+5+5*DISH[e.d][1].length+(e.d=='bhelD'?10:0),0)+(o.T?15:0);G.earn+=c;G.served++;fx('served');fx('coin');bye(o,s);ghost('+'+c,s?272:88,140,s?272:88,80,'coin');G.act[s]=null;G.wait[s]=.95}
+  if(o.dishes.every(e=>e.done)){const c=o.dishes.reduce((t,e)=>t+5+5*DISH[e.d][1].length+({bhelD:10,pavB:15,sandD:15}[e.d]||0),0)+(o.T?15:0);G.earn+=c;G.served++;fx('served');fx('coin');bye(o,s);ghost('+'+c,s?272:88,140,s?272:88,80,'coin');G.act[s]=null;G.wait[s]=.95}
 }
 function toStation(it){const k=ING[it.k][it.half?3:1];if(!k||G.st[k])return false;G.st[k]={it,t:secs(k),T:secs(k),q:0};return true}
 /* place a new or finished item; false when there is no room */
@@ -784,7 +870,9 @@ function settle(){
 }
 /* every [column, row] roped to this tile, itself included */
 const team=(t,c,r)=>t.link?G.cols.flatMap((x,i)=>x.flatMap((y,j)=>y.link==t.link?[[i,j]]:[])):[[c,r]];
-const ready=c=>{const t=G.cols[c][0];return!!t&&!t.crate&&(!t.link||G.cols.every(x=>!x.some(y=>y.link==t.link)||lead(x,t.link)))};
+const gone=c=>away(G.train,c),ready=c=>{const t=G.cols[c][0];return!!t&&!t.crate&&!gone(c)&&(!t.link||G.cols.every((x,i)=>!x.some(y=>y.link==t.link)||(!gone(i)&&lead(x,t.link))))};
+/* counts one send; n skips straight to the train's return */
+const railway=n=>{const T=G.train;if(!T)return;if(!G.cols[T.c].length){G.train=null;return}const h=T.here;rail(T,n);if(T.here!=h){fx('train');say(T.here?'The train is back!':`Train leaving! Back after ${T.n} taps`)}};
 const crew=c=>team(G.cols[c][0],c,0).map(x=>G.cols[x[0]][x[1]]);
 /* would every item sent by this tap find a home? */
 const fits=ts=>{
@@ -799,13 +887,13 @@ const fits=ts=>{
 const unlock=t=>{if(!t.key)return;G.lock=G.lock.map(x=>x==t.key?0:x);t.key=0;fx('key');say('Shelf unlocked!')};
 const uncrate=t=>{t.crate=0;fx('crate');const e=te.get(t.id);e?.classList.remove('pop');e?.offsetWidth;e?.classList.add('pop')};
 function send(pairs){
-  G.moved=1;  pairs.sort((a,b)=>b[1]-a[1]);const near=G.cols.flatMap(c=>c.slice(0,3)).filter(t=>t.crate),ts=pairs.map(([c,r])=>[G.cols[c][r],c,r]);
+  G.moved=1;  pairs.sort((a,b)=>b[1]-a[1]);const near=G.cols.flatMap((c,i)=>gone(i)?[]:c.slice(0,3)).filter(t=>t.crate),ts=pairs.map(([c,r])=>[G.cols[c][r],c,r]);
   for(const[t,c,r]of ts)G.cols[c].splice(G.cols[c].indexOf(t),1);
   ts.forEach(x=>unlock(x[0]));
   /* every ingredient sent loosens the crates in view */
   const sent=ts.reduce((a,x)=>a+x[0].n,0);near.forEach(t=>{if((t.crate=Math.max(0,t.crate-sent))==0)uncrate(t)});
   for(const[t,c,r]of ts)for(let i=0;i<t.n;i++){const it={id:uid++,k:t.k,at:[colX(c),541+Math.min(r,3)*48]};mk(it);if(!place(it))G.spill.push(it)}
-  fx('tap');settle();sync();
+  fx('tap');settle();railway(1);sync();
 }
 function nudge(t,m){const e=te.get(t.id);e.classList.remove('no');e.offsetWidth;e.classList.add('no');fx('no');say(m)}
 function tap(c,r){
@@ -813,7 +901,7 @@ function tap(c,r){
   if(mode=='pick'){const ps=team(t,c,r);if(!fits(ps.map(x=>G.cols[x[0]][x[1]])))return nudge(t,'No room on the shelf');spend('pick');return send(ps)}
   if(r)return;
   if(t.crate)return nudge(t,`Send ${t.crate} more to open this crate`);
-  if(!ready(c))return nudge(t,'All joined tiles must reach the top');
+  if(gone(c))return;if(!ready(c))return nudge(t,t.link&&G.train&&!G.train.here&&G.cols[G.train.c].some(y=>y.link==t.link)?'Its partner is on the train':'All joined tiles must reach the top');
   const ts=crew(c);if(!fits(ts))return nudge(t,'No room on the shelf');
   send(team(t,c,0));
 }
@@ -861,7 +949,7 @@ function tick(dt){
   if(!G.queue.length&&!G.act.some(Boolean)){G.end=(G.end||0)+dt;if(G.end>.9)win()}
   else if(!Object.values(G.st).some(s=>s?.it&&s.t>0)&&G.act.every((o,i)=>o||!G.queue.length)&&!G.cols.some((c,i)=>c.length&&ready(i)&&fits(crew(i)))){
     /* crates alone never lose the day: they open when nothing else can be sent */
-    const cr=G.cols.filter(c=>c[0]?.crate);if(cr.length){cr.forEach(c=>uncrate(c[0]));sync()}else lose('shelf')}
+    const cr=G.cols.filter(c=>c[0]?.crate);if(G.train&&gone(G.train.c)&&G.cols[G.train.c].length){railway(G.train.n);sync()}else if(cr.length){cr.forEach(c=>uncrate(c[0]));sync()}else lose('shelf')}
 }
 function win(){on=false;G.over='win';S.coins+=G.earn;S.gems+=GEMS[levelOf(S.day)];const k=Object.keys(BOO)[S.day%4];G.gift=k;G.free=0;if(S.day==S.max){S.boo[k]++;G.free=FREE[levelOf(S.day)];if(G.free)S.inf=Math.max(S.inf||0,Date.now())+G.free*6e4}else G.gift=null;S.max=Math.max(S.max,Math.min(LAST+1,S.day+1));save();fx('win');show('win')}
 function lose(why,i){on=false;G.over=why;G.slot=i;mode=null;sync();fx('lose');G.paid=pay();save();show('lose')}
@@ -879,16 +967,19 @@ function move(e,x,y,z=1){const o=e.P;if(o&&Math.hypot(o[0]-x,o[1]-y)>4)e.animate
 function bye(o,s){const e=document.createElement('div');e.className='bye';e.innerHTML=guest(o.a,2)+[0,1,2].map(i=>ic('heart').replace('<svg',`<svg class="hrt" style="left:${8+i*34}%;animation-delay:${i*.1}s"`)).join('');e.style.left=`calc(var(--u)*${s?218:34})`;stage.insertBefore(e,$('front'));setTimeout(()=>e.remove(),900)}
 function ghost(h,x,y,X,Y,cls='plate',hold=0){const e=document.createElement('div');e.className=cls;e.innerHTML=h;e.style.zIndex=5;stage.append(e);const T=(a,b,s)=>`translate(calc(var(--u)*${a}),calc(var(--u)*${b})) scale(${s})`;e.style.opacity=0;if(hold){e.style.opacity=1;e.style.transform=T(x,y,1)}setTimeout(()=>{e.style.opacity=1;e.animate([{transform:T(x,y,1)},{transform:T(X,Y,cls=='coin'?1.1:.9)}],{duration:cls=='coin'?900:420,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()},hold||280)}
 function sync(){
-  if(!G)return;const live=new Set,cab=$('cab');
+  if(!G)return;const live=new Set,cab=$('cab');if(G.train&&!G.cols[G.train.c].length)G.train=null;
+  const T=G.train,rs=T?[T.c,T.here,T.n,G.cols.length].join():'';if($('rail').dataset.g!=rs){$('rail').dataset.g=rs;const x=T&&colX(T.c),sg=$('sign');
+    $('rail').innerHTML=T?q(`M${x-33} 518h66v150h-66z`,'#00000040')+Array.from({length:9},(_,i)=>p(rr(x-28,522+i*17,56,6,2),lg('#b5783f','#6b3a18'),1.2)).join('')+[-17,17].map(d=>ln(`M${x+d} 516v154`,K,6.4)+ln(`M${x+d} 516v154`,'#cfd9e0',3)).join('')+`<g class="car ${T.here?'':'off'}">`+p(rr(x-33.500,512,67,164,9),lg('#ffe27a','#ffc21f'),2)+q(`M${x-32.500} 560h65v16h-65zM${x-32.500} 640h65v16h-65z`,'#8a1230')+'</g>':'';
+    sg.hidden=!T;if(T){sg.className=T.here?T.n<2?'soon2':'':'off';sg.innerHTML=ic('train')+(T.here?`Leaves in ${T.n}`:`Back in ${T.n}`);pos(sg,Math.max(2,Math.min(270,x-44)),494)}}
   G.cols.forEach((col,c)=>col.forEach((t,r)=>{live.add(t.id);let e=te.get(t.id);
     if(!e){e=document.createElement('button');e.className='t';te.set(t.id,e);cab.append(e)}
     const show=!t.hid||r==0,sig=[show,t.n,t.key,t.crate||0].join();if(e.dataset.g!=sig){e.dataset.g=sig;e.innerHTML=show?ic('r-'+t.k)+(t.n>1?`<b>${t.n}</b>`:''):'<u>?</u>';if(t.key)e.innerHTML+=`<span class="ky" style="background:${LOCKC[t.key-1]}">${ic('key')}</span>`;if(t.crate)e.innerHTML+=`<span class="cr">${CRATE}<b>${t.crate}</b></span>`}
     e.dataset.c=c;e.dataset.r=r;const any=mode=='pick',rd=r==0&&ready(c);
     e.className='t'+(e.classList.contains('pop')?' pop':'')+(r==0?rd?' top':t.crate?' shut':' wait':'')+(any?' any':'');e.tabIndex=r==0||any?0:-1;e.style.visibility=r>3?'hidden':'';
     e.ariaLabel=(show?ING[t.k][0]+(t.n>1?' times '+t.n:''):'Hidden ingredient')+(r?`, row ${r+1}`:'')+(t.link?', joined':'')+(t.key?', holds a key':'')+(t.crate?`, in a crate, opens after ${t.crate} more`:'');
-    pos(e,colX(c)-30,Math.min(r,4)*48+2)}));
+    e.ariaHidden=gone(c);if(gone(c))e.tabIndex=-1;pos(e,colX(c)-30,Math.min(r,4)*48+2+(gone(c)?210:0))}));
   for(const[i,e]of te)if(!live.has(i)){e.remove();te.delete(i)}
-  let rope='';const grp={};G.cols.forEach((col,c)=>col.forEach((t,r)=>{if(t.link)(grp[t.link]??=[]).push([colX(c),538+Math.min(r,4)*48])}));
+  let rope='';const grp={};G.cols.forEach((col,c)=>col.forEach((t,r)=>{if(t.link)(grp[t.link]??=[]).push([colX(c),538+Math.min(r,4)*48+(gone(c)?210:0)])}));
   for(const k in grp){const g=grp[k],col=['#ffd21f','#ff4f8b','#54c8e0','#ff8a1f'][k%4];for(let i=1;i<g.length;i++){const[a,b]=g[i-1],[x,y]=g[i],d=a==x?`M${a} ${b+15}V${y-9}`:`M${a} ${b+16}Q${(a+x)/2} ${Math.max(b,y)+30} ${x} ${y+16}`;rope+=ln(d,K,8.5)+ln(d,col,5)+`<path d="${d}" fill="none" stroke="${K}" stroke-width="5" stroke-dasharray="1.5 6"/>`}g.forEach(([x,y],i)=>{if(g[i-1]?.[0]==x)rope+=p(el(x,y-9,5),col,2);if(g[i-1]?.[0]!=x||g[i+1])rope+=p(el(x,y+(g[i-1]?.[0]==x||g[i+1]?.[0]==x?15:16),g[i+1]?.[0]==x?5:6),col,2)})}
   $('rope').innerHTML=rope;
   const il=new Set;const put=(it,x,y,s)=>{il.add(it.id);const e=mk(it);skin(e,it);move(e,x,y,s);return e};
@@ -916,8 +1007,8 @@ function sync(){
 const stX=i=>{const n=Object.keys(G.st).length;return 180+(i-(n-1)/2)*(n>6?51:n>5?59:68)};
 /* sounds that belong to moments of the cooking */
 const chops=(n,e)=>Array.from({length:n},(_,i)=>[(i+.98)/n*e,'chop']);
-const CUE={kettle:()=>[[.04,'lid'],[.1,'pour'],[.17,'lid'],[.86,'pour'],[.92,'pour']],bowl:()=>[.05,.22,.39,.56,.73,.9].map(x=>[x,'scrape']),board:s=>/^tom/.test(s.it.k)?[...chops(5,.5),...[0,1,2,3,4,5,6].map(i=>[.53+i*.065,'chop'])]:chops(CHOPS,1/1.06),tawa:s=>s.it.k=='tikkib'?[[.06,'hiss'],[.12,'hiss'],[.44,'flip'],[.54,'flip'],[.58,'land'],[.67,'land'],[.9,'scrape']]:[[.03,'pour'],[.07,'hiss'],[.5,'scrape'],[.57,'flip'],[.73,'land'],[.88,'scrape']],steamer:()=>[[.03,'pour'],[.31,'lid'],[.87,'lid']],fryer:s=>s.it.k=='dvb'?[[.08,'hiss'],[.72,'scrape'],[.86,'plop',1],[.89,'plop',2],[.92,'plop',3]]:s.it.k=='purib'?[[.08,'hiss'],[.33,'plop',4],[.4,'plop',5],[.46,'plop',6],[.9,'scrape']]:[[.08,'hiss'],[.9,'scrape']],pot:s=>s.it.k=='potato'?[[.05,'plop',1],[.09,'plop',2],[.13,'plop',3],[.64,'mash'],[.72,'mash'],[.8,'mash']]:[[.1,'scrape'],[.5,'scrape']],filter:()=>[[.03,'pour']],grinder:()=>[]};
-const NOISE={kettle:u=>u<.2?.15:u<.78?1:0,tawa:u=>u<.06?0:u<.2?1:u>.57&&u<.73?.3:.65,fryer:u=>u<.08||u>.92?.15:1,steamer:u=>u<.3||u>.87?0:1,pot:()=>1,grinder:u=>u<.93?1:0,filter:u=>u<.12?0:1};
+const CUE={toaster:()=>[[.12,'lid'],[.17,'hiss'],[.84,'lid'],[.9,'land']],kettle:()=>[[.04,'lid'],[.1,'pour'],[.17,'lid'],[.86,'pour'],[.92,'pour']],bowl:()=>[.05,.22,.39,.56,.73,.9].map(x=>[x,'scrape']),board:s=>/^tom/.test(s.it.k)?[...chops(5,.5),...[0,1,2,3,4,5,6].map(i=>[.53+i*.065,'chop'])]:chops(CHOPS,1/1.06),tawa:s=>s.it.k=='bhajiX'?[[.04,'hiss'],...[.16,.26,.36,.46,.56,.66,.76,.86].map(x=>[x,'mash'])]:s.it.k=='tikkib'?[[.06,'hiss'],[.12,'hiss'],[.44,'flip'],[.54,'flip'],[.58,'land'],[.67,'land'],[.9,'scrape']]:[[.03,'pour'],[.07,'hiss'],[.5,'scrape'],[.57,'flip'],[.73,'land'],[.88,'scrape']],steamer:()=>[[.03,'pour'],[.31,'lid'],[.87,'lid']],fryer:s=>s.it.k=='dvb'?[[.08,'hiss'],[.72,'scrape'],[.86,'plop',1],[.89,'plop',2],[.92,'plop',3]]:s.it.k=='purib'?[[.08,'hiss'],[.33,'plop',4],[.4,'plop',5],[.46,'plop',6],[.9,'scrape']]:[[.08,'hiss'],[.9,'scrape']],pot:s=>s.it.k=='potato'?[[.05,'plop',1],[.09,'plop',2],[.13,'plop',3],[.64,'mash'],[.72,'mash'],[.8,'mash']]:[[.1,'scrape'],[.5,'scrape']],filter:()=>[[.03,'pour']],grinder:()=>[]};
+const NOISE={toaster:u=>u>.16&&u<.84?1:0,kettle:u=>u<.2?.15:u<.78?1:0,tawa:u=>u<.06?0:u<.2?1:u>.57&&u<.73?.3:.65,fryer:u=>u<.08||u>.92?.15:1,steamer:u=>u<.3||u>.87?0:1,pot:()=>1,grinder:u=>u<.93?1:0,filter:u=>u<.12?0:1};
 function bars(){
   const sk=Object.keys(G.st),els=stage.querySelectorAll('.st'),now=performance.now()/1000;sk.forEach((k,i)=>{const s=G.st[k],e=els[i],run=!!s?.it&&s.t>0,u=s?.it?1-Math.max(0,s.t)/s.T:-1,g=run?'':(s?.it?s.it.k:'')+(s?.got||'');
     if(run||e.dataset.z!=g){e.firstChild.innerHTML=SCENE[k](u,now*S.speed,s);e.dataset.z=run?'run':g}
@@ -942,7 +1033,7 @@ function setup(){
 }
 function open(d){
   S.day=d;const L=gen(d),used=new Set(L.orders.flatMap(o=>o.dishes.flatMap(x=>DISH[x.d][1].flatMap(stationsOf)))),lock=Array(10).fill(0);for(let i=0;i<cfg(d).k;i++)lock[4-i]=lock[9-i]=i+1;
-  S.run=G={cols:L.cols,queue:L.orders,act:[null,null],wait:[.1,.5],shelf:Array(10).fill(null),lock,spill:[],rules:4,st:Object.fromEntries(Object.keys(STN).filter(k=>used.has(k)).map(k=>[k,null])),fly:[],earn:0,served:0,total:L.orders.length,over:null,cont:0};
+  S.run=G={cols:L.cols,train:L.train,queue:L.orders,act:[null,null],wait:[.1,.5],shelf:Array(10).fill(null),lock,spill:[],rules:4,st:Object.fromEntries(Object.keys(STN).filter(k=>used.has(k)).map(k=>[k,null])),fly:[],earn:0,served:0,total:L.orders.length,over:null,cont:0};
   uid=Math.max(uid,1+Math.max(...G.cols.flat().map(t=>t.id)));setup();
 }
 const play=()=>{on=true;G.live=1;awake(1);view='';levels();$('veil').hidden=true;stage.inert=false;last=performance.now()};
@@ -951,32 +1042,34 @@ const play=()=>{on=true;G.live=1;awake(1);view='';levels();$('veil').hidden=true
 const icon=k=>`<svg viewBox="-30 -30 60 60" aria-hidden="true"><use href="#${k}" x="-30" y="-30" width="60" height="60"/></svg>`;
 const shopRows=()=>Object.entries(BOO).map(([k,b])=>`<div class="row">${icon(k)}<div><b>${b[0]} (${S.boo[k]})</b><small>${b[1]}</small></div><button data-a="buy:${k}" aria-label="Buy ${b[0]} for 60 gems" ${S.gems<60?'disabled':''}>${icon('gem')}60</button></div>`).join('');
 const upRows=()=>KITS[rest].map(k=>{const n=UTEN[k],l=lvl(k),c=UPC[l];return `<div class="row">${icon(k)}<div><b>${n}</b><small><i class="pip">${'★'.repeat(l)}<s>${'★'.repeat(3-l)}</s></i> ${secs(k).toFixed(1)}s${l<3?` → ${(STN[k][1]*(1-.17*(l+1))).toFixed(1)}s`:', fastest'}</small></div><button data-a="up:${k}" aria-label="Upgrade ${n}${l<3?` for ${c} rupees`:''}" ${l>2||S.coins<c?'disabled':''}>${l>2?'Full':'₹'+c}</button></div>`}).join('');
-const NEWDS=[['idliC','vadaC','idliS','idliC','coffeeD','idliT','dosaP','vadaS','dosaM','podiS','idliP','vadaS','dosaG','combo','combo'],['paniD','chaiD','sevP','paniD','bhelD','dahiP','samC','bhelD','tikC','samC','vadD','vadD','sevP','bhelD','tikC']];
+const NEWDS=[['idliC','vadaC','idliS','idliC','coffeeD','idliT','dosaP','vadaS','dosaM','podiS','idliP','vadaS','dosaG','combo','combo'],['paniD','chaiD','sevP','paniD','bhelD','dahiP','samC','bhelD','tikC','samC','vadD','vadD','sevP','bhelD','tikC'],['kandD','cutChai','vadaP','kandD','pavB','vadaP','misalP','pavB','sandD','misalP','sandD','pavB','misalP','vadaP','pavB']];
 /* what each day introduces: icon, title, text */
 const NEWS=[{1:['r-idlib','Idli and chutney','Tap the top tile of a column. The station cooks it and the dish builds itself on the tray.'],2:['r-vadab','Number tiles','A tile with a 2 sends both ingredients in one tap.'],3:['board','Sambar takes three steps','Cut the carrot and drumstick on the board, then the pot combines them with dal. The pot shows what is still missing.'],4:['hid','Hidden ingredients','A ? tile stays secret until it reaches the top.'],5:['face','Customers in a hurry','A red bar over an order is a time limit. Filter coffee is new too.'],6:['rope','Joined tiles','Tiles on a rope go together, once all of them reach the top. Tomato chutney is new: the tomato is chopped, then ground.'],7:['lock','Locked shelves','Two shelf spaces are locked. Tap the ingredient holding the key of the same colour to open them.'],8:['p-sambar','Everything so far, but harder','Hidden tiles, ropes, a locked shelf and hurried customers together.'],9:['p-aloo','Masala dosa','Potato boils in the pot, then joins the dosa with tomato chutney.'],10:['lock','Two locks','Four shelf spaces start locked, with two keys to find. Podi now goes on sambar idli.'],11:['rope','Three on one rope','Some ropes now join three tiles.'],12:['hid','More secrets','More ingredients than ever are hidden.'],13:['r-podi','Podi masala dosa','Potato and sambar both need the pot now. Two locks and three hurried customers too.'],14:['p-vada','The big plate','Idli, vada and sambar on one plate takes five ingredients.'],15:['p-dosa','The grand finale','Every challenge at once. Win this to finish the restaurant.']},
-{1:['p-puri','Pani puri','Puris puff up in the fryer, potato boils in the pot and mint is ground into pani. The same tap-the-top rules apply.'],2:['r-tea','Masala chai','Tea leaves boil in the kettle. Milk goes straight to the glass.'],3:['p-papdi','Sev puri','Five ingredients: papdi, potato, chopped onion, tamarind chutney and sev. Some tiles are hidden.'],4:['vrope','Ropes up and down','Two tiles joined in the same column go together as soon as the upper one reaches the top.'],5:['bowl','Bhel puri','The bowl collects puffed rice, tomato, onion and tamarind chutney, then tosses them. One rope joins three tiles.'],6:['lock','Dahi puri and a lock','Curd and sev go straight to the plate. Tap the ingredient holding the key to open two shelf spaces.'],7:['p-samosa','Samosa chole','Samosas fry while the chickpeas simmer. One customer is in a hurry.'],8:['crate','Tied crates','You can’t tap a crate. Its number drops with every ingredient you send while it is in view, and it opens at zero.'],9:['p-tikki','Aloo tikki chaat','Tikkis sizzle on the tawa. More crates and more hidden tiles.'],10:['crate','Crates, ropes and two locks','Four shelf spaces start locked, with two keys to find.'],11:['p-bhalla','Dahi vada','Vadas are fried, then soaked. Curd, tamarind chutney and chaat masala go on top. A gentler day.'],12:['clock','Rush hour','Two hurried customers arrive one after the other. You get a warning, so tidy your shelf before they come.'],13:['hid','Secrets on a rope','Joined tiles can now be hidden too. Two locks as well.'],14:['clock','Rush hour with crates','Clear some crates before the rush begins.'],15:['p-tikki','The grand chaat finale','Everything at once. Win this to finish the chaat stall.']}],
-NICON=k=>k=='crate'?`<svg viewBox="-34 -26 68 52" aria-hidden="true">${p(rr(-30,-22,60,44,8),'#e8c79a')+at(0,0,.7,RAWART.curd)}${CRATE.replace('<svg','<svg x="-30" y="-22" width="60" height="44"')}</svg>`:k=='clock'?CLOCK:k=='vrope'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${p(rr(-18,-29,36,25,6),'#fff')+p(rr(-18,4,36,25,6),'#fff')+ln('M0-11V11',K,9)+ln('M0-11V11','#ff4f8b',5)}</svg>`:k=='hid'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${p(rr(-25,-22,50,44,10),'#5d6fce')}<text y="12" text-anchor="middle" font-family="'Yatra One',serif" font-size="34" fill="#fff">?</text></svg>`:k=='rope'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${p(rr(-29,-20,24,24,6),'#fff')+p(rr(5,-20,24,24,6),'#fff')+ln('M-17 2Q0 26 17 2',K,9)+ln('M-17 2Q0 26 17 2','#ff4f8b',5)}</svg>`:k=='lock'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${ln('M-10-4v-8q0-10 10-10t10 10v8',K,9)+ln('M-10-4v-8q0-10 10-10t10 10v8','#d6e0e6',4)+p(rr(-17,-6,34,27,6),'#ff4f8b')+q(el(0,5,4)+'M-2 6h4l2 9h-8z',K)}</svg>`:icon(k),PET='<div class="pet"></div>';
+{1:['p-puri','Pani puri','Puris puff up in the fryer, potato boils in the pot and mint is ground into pani. The same tap-the-top rules apply.'],2:['r-tea','Masala chai','Tea leaves boil in the kettle. Milk goes straight to the glass.'],3:['p-papdi','Sev puri','Five ingredients: papdi, potato, chopped onion, tamarind chutney and sev. Some tiles are hidden.'],4:['vrope','Ropes up and down','Two tiles joined in the same column go together as soon as the upper one reaches the top.'],5:['bowl','Bhel puri','The bowl collects puffed rice, tomato, onion and tamarind chutney, then tosses them. One rope joins three tiles.'],6:['lock','Dahi puri and a lock','Curd and sev go straight to the plate. Tap the ingredient holding the key to open two shelf spaces.'],7:['p-samosa','Samosa chole','Samosas fry while the chickpeas simmer. One customer is in a hurry.'],8:['crate','Tied crates','You can’t tap a crate. Its number drops with every ingredient you send while it is in view, and it opens at zero.'],9:['p-tikki','Aloo tikki chaat','Tikkis sizzle on the tawa. More crates and more hidden tiles.'],10:['crate','Crates, ropes and two locks','Four shelf spaces start locked, with two keys to find.'],11:['p-bhalla','Dahi vada','Vadas are fried, then soaked. Curd, tamarind chutney and chaat masala go on top. A gentler day.'],12:['clock','Rush hour','Two hurried customers arrive one after the other. You get a warning, so tidy your shelf before they come.'],13:['hid','Secrets on a rope','Joined tiles can now be hidden too. Two locks as well.'],14:['clock','Rush hour with crates','Clear some crates before the rush begins.'],15:['p-tikki','The grand chaat finale','Everything at once. Win this to finish the chaat stall.']},
+{1:['p-kbhaji','Kanda bhaji','Onion fritters sizzle in the fryer while mint is ground into chutney. Welcome to the sea front!'],2:['r-tea','Cutting chai','Two half glasses. Tea leaves boil in the kettle and milk goes straight in.'],3:['p-bvada','Vada pav','Four ingredients: pav, batata vada, green chutney and tamarind chutney.'],4:['train','The local train','One column rides the train. The sign counts your taps until it leaves, then until it’s back. Send what you need before it goes!'],5:['tawa','Pav bhaji','The tawa collects boiled potato, peas, tomato and capsicum, then mashes them. Pav and butter go straight to the plate.'],6:['lock','Vada pav and pav bhaji','Tap the ingredient holding the key to open two shelf spaces. No train today.'],7:['p-usal','Misal pav','Sprouts simmer in the pot. Sev, onion and pav finish the plate.'],8:['train','Catch it in time','Ropes, a locked shelf and a hurried customer, with the train running too.'],9:['toaster','Bombay sandwich','The press collects bread, green chutney, cucumber and cheese, then toasts them. Sev goes on top. Crates are here too.'],10:['lock','Two locks and a train','Four shelf spaces start locked, with two keys to find.'],11:['rope','Three on one rope','A gentler day, but one rope joins three tiles.'],12:['clock','Rush hour at the station','Two hurried customers arrive one after the other, and the train is running.'],13:['train','The fast train','It leaves sooner now. Crates and ropes as well.'],14:['clock','Rush hour with crates','Clear some crates before the rush begins. Joined tiles can be hidden.'],15:['p-bhaji','The grand Mumbai finale','Everything at once. Win this to finish Mumbai street food.']}
+],
+NICON=k=>k=='train'?icon('train'):k=='crate'?`<svg viewBox="-34 -26 68 52" aria-hidden="true">${p(rr(-30,-22,60,44,8),'#e8c79a')+at(0,0,.7,RAWART.curd)}${CRATE.replace('<svg','<svg x="-30" y="-22" width="60" height="44"')}</svg>`:k=='clock'?CLOCK:k=='vrope'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${p(rr(-18,-29,36,25,6),'#fff')+p(rr(-18,4,36,25,6),'#fff')+ln('M0-11V11',K,9)+ln('M0-11V11','#ff4f8b',5)}</svg>`:k=='hid'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${p(rr(-25,-22,50,44,10),'#5d6fce')}<text y="12" text-anchor="middle" font-family="'Yatra One',serif" font-size="34" fill="#fff">?</text></svg>`:k=='rope'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${p(rr(-29,-20,24,24,6),'#fff')+p(rr(5,-20,24,24,6),'#fff')+ln('M-17 2Q0 26 17 2',K,9)+ln('M-17 2Q0 26 17 2','#ff4f8b',5)}</svg>`:k=='lock'?`<svg viewBox="-30 -30 60 60" aria-hidden="true">${ln('M-10-4v-8q0-10 10-10t10 10v8',K,9)+ln('M-10-4v-8q0-10 10-10t10 10v8','#d6e0e6',4)+p(rr(-17,-6,34,27,6),'#ff4f8b')+q(el(0,5,4)+'M-2 6h4l2 9h-8z',K)}</svg>`:icon(k),PET='<div class="pet"></div>';
 const purse=()=>`<div class="purse"><span>${icon('gem')}${S.gems} gems</span><span>${icon('coin')}₹${S.coins}</span></div>`,tag=d=>levelOf(d)?`<i class="l${levelOf(d)}">${LEVEL[levelOf(d)]}</i>`:'';
 const mute=()=>`<button data-a="mute" aria-pressed="${!S.mute}">Sounds ${S.mute?'off':'on'}</button><button data-a="music" aria-pressed="${S.music!==false}">Music ${S.music===false?'off':'on'}</button>`;
-/* the eight restaurants; the first two can be played so far */
+/* the eight restaurants; the first three can be played so far */
 const REST=[['South Indian tiffin','Temple town morning','Silk saris, veshtis and jasmine'],['Chaat stall','Old Delhi at sunset, by the Red Fort','Kurtis, denim, shades and a school uniform'],['Mumbai street food','The sea front','Office wear, cricket jersey, a Gandhi cap and a nauvari sari'],['Punjabi dhaba','Mustard fields and a painted truck','Turbans, phulkari dupattas and bright suits'],['Veg biryani house','Charminar under the moon','Sherwanis, a Rumi topi, pearls and maang tikkas'],['Indo-Chinese van','A neon street at night','Hoodies, headphones, beanies and jackets'],['Gujarati farsan','White desert with kites','Kediyus with mirror work, tied turbans and bandhani'],['Mithai shop','Diwali night','Red and white saris, sherwanis and marigolds']];
 const vista=(r,ps)=>`<svg class="vista" viewBox="0 14 360 210" aria-hidden="true">${SCENERY[r]()}${ps.map((a,i)=>at([64,180,296][i],162,.98,person(a,0,r))).join('')}</svg>`;
-const OPEN=2,topDay=r=>r==rest?S.max:S.prog[r]?.max||1,opened=r=>r==0||S.early||topDay(r-1)>LAST;
+const OPEN=3,NAME=['South Indian tiffin','the chaat stall','Mumbai street food'],Up=t=>t[0].toUpperCase()+t.slice(1),topDay=r=>r==rest?S.max:S.prog[r]?.max||1,opened=r=>r==0||r<=(+S.early||0)||topDay(r-1)>LAST;
 /* change restaurant; each one remembers its own day */
 const goTo=r=>{S.prog[rest]={day:S.day,max:S.max};rest=S.r=r;const g=S.prog[r]||{day:1,max:1};S.day=Math.min(LAST,g.day);S.max=g.max;scene();setTune(r);open(S.day);save()};
 const VIEW={
-places:()=>`<div class="in"><h2>Restaurants</h2><p>Tap one to see its street, customers and hear its music.</p><div class="plc">${REST.map((x,r)=>`<button data-a="place:${r}"><svg viewBox="70 40 220 150" aria-hidden="true">${SCENERY[r]()}</svg><b>${x[0]}</b><small>${r<OPEN?opened(r)?r==rest?'Playing now':'Open':'Finish South Indian first':'Preview'}</small></button>`).join('')}</div><button class="big" data-a="view:home">Back</button></div>`,
-place:()=>`${vista(cur,[0,1,2])}<div class="in"><h2>${REST[cur][0]}</h2><div class="gang2">${[3,4,5].map(a=>guest(a)).join('')}</div><p><b>${REST[cur][1]}.</b> ${REST[cur][2]}.</p><p>♪ ${MUS[cur].name}${S.music===false?' (music is off)':''}</p>${cur>=OPEN?'<p class="soft">This is a preview. Its dishes and days aren’t built yet.</p>':opened(cur)?`<button class="big" data-a="go:${cur}">Play here: day ${cur==rest?S.day:S.prog[cur]?.day||1}</button>`:'<p>Finish all 15 South Indian days to unlock it.</p><button class="wide" data-a="early" style="margin:0 0 12px">Open it early</button>'}<div class="two"><button data-a="place:${(cur+7)%8}">Previous</button><button data-a="view:places">All</button><button data-a="place:${(cur+1)%8}">Next</button></div></div>`,
+places:()=>`<div class="in"><h2>Restaurants</h2><p>Tap one to see its street, customers and hear its music.</p><div class="plc">${REST.map((x,r)=>`<button data-a="place:${r}"><svg viewBox="70 40 220 150" aria-hidden="true">${SCENERY[r]()}</svg><b>${x[0]}</b><small>${r<OPEN?opened(r)?r==rest?'Playing now':'Open':`Finish ${NAME[r-1]} first`:'Preview'}</small></button>`).join('')}</div><button class="big" data-a="view:home">Back</button></div>`,
+place:()=>`${vista(cur,[0,1,2])}<div class="in"><h2>${REST[cur][0]}</h2><div class="gang2">${[3,4,5].map(a=>guest(a)).join('')}</div><p><b>${REST[cur][1]}.</b> ${REST[cur][2]}.</p><p>♪ ${MUS[cur].name}${S.music===false?' (music is off)':''}</p>${cur>=OPEN?'<p class="soft">This is a preview. Its dishes and days aren’t built yet.</p>':opened(cur)?`<button class="big" data-a="go:${cur}">Play here: day ${cur==rest?S.day:S.prog[cur]?.day||1}</button>`:`<p>Finish all 15 days of ${NAME[cur-1]} to unlock it.</p><button class="wide" data-a="early" style="margin:0 0 12px">Open it early</button>`}<div class="two"><button data-a="place:${(cur+7)%8}">Previous</button><button data-a="view:places">All</button><button data-a="place:${(cur+1)%8}">Next</button></div></div>`,
 home:()=>`<div class="hero">${PET}<h1>Tadka Pop</h1><div class="gang">${[0,1,4,2].map(a=>guest(a)).join('')}</div></div><div class="in"><h2>${REST[rest][0]}</h2>${purse()}${lifeRow()}
 <button class="big" data-a="open:${S.day}">Start day ${S.day}${levelOf(S.day)?`: ${LEVEL[levelOf(S.day)].toLowerCase()}`:''}</button>
 <div class="days">${NEWDS[rest].map((d,i)=>`<button data-a="day:${i+1}" ${i+1>S.max?'disabled':''} ${i+1==S.day?'aria-current="true"':''} aria-label="Day ${i+1}, ${DISH[d][0]}">${dishSvg(d)}${i+1}${tag(i+1).replace(' day','')}</button>`).join('')}</div>
 <div class="two"><button data-a="view:help">How to play</button><button data-a="view:shop">Shop</button></div><div class="two" style="margin-top:8px">${mute()}</div>
-<button class="wide" data-a="view:places">See all 8 restaurants</button><p class="soon">${rest?S.max>LAST?'You finished the chaat stall! Mumbai street food is next, once it’s built.':'Finish all 15 days to complete the chaat stall.':opened(1)?'The chaat stall is open. Find it under “See all 8 restaurants”.':'Finish all 15 days to unlock the chaat stall.'}</p><p class="soon" id="note">${NOTE()}</p><button class="wide" data-a="view:move">Move progress</button></div>`,
-help:()=>`<div class="in"><h2>How to play</h2>${[['heart','You have 5 lives','Losing a day, or leaving one you have started, costs a life. One comes back every 20 minutes. Finishing a hard day for the first time gives 15 minutes of unlimited lives, and an extra hard day gives 30.'],[rest?'r-purib':'r-dosab','Tap the top tile','Only the top tile of each column can be tapped. A number sends that many at once. Tiles joined by a rope go together once all of them are at the top. Tiles joined in one column go when the upper one gets there.'],['tawa','The kitchen cooks it','It goes to its station. If the station is busy, it waits on the shelf.'],['tick','Tap an order for its ingredients','Both customers show small lists, with a tick on what is done. Tap again to hide them.'],['grinder','Make the kitchen faster','Spend rupees in the shop on quicker utensils. Gems buy boosters.'],rest?['r-sev','Toppings skip the stove','Sev, curd, chaat masala and hot milk go straight to the plate.']:['r-ghee','Seasonings skip the stove','Ghee, podi and hot milk go straight to the plate.'],[rest?'p-chole':'p-sambar','Watch the 10 shelf spaces','Anything no order needs yet waits there. If you run out of room, the day is lost.'],...(rest?[['bowl','Bhel needs preparing','The bowl collects puffed rice, tomato, onion and tamarind chutney, then tosses them.'],['crate','Crates open by themselves','A crate in view opens after you send the number of ingredients shown on it.'],['clock','Rush hour','Two hurried customers in a row. A warning comes first.']]:[['board','Sambar needs preparing','Cut the vegetables on the board, then the pot combines them with dal.']]),['key','Keys open locked shelves','Tap the ingredient that holds the key of the same colour.'],['face','Some customers are in a hurry','A red bar means a time limit. Finish that order before it runs out.']].map(r=>`<div class="row">${NICON(r[0])}<div><b>${r[1]}</b><small>${r[2]}</small></div></div>`).join('')}<button class="big" data-a="view:home">Got it</button></div>`,
+<button class="wide" data-a="view:places">See all 8 restaurants</button><p class="soon">${S.max>LAST?`You finished ${NAME[rest]}! `:''}${rest+1<OPEN?opened(rest+1)?`${Up(NAME[rest+1])} is open. Find it under “See all 8 restaurants”.`:`Finish all 15 days to unlock ${NAME[rest+1]}.`:S.max>LAST?`${REST[rest+1][0]} is next, once it’s built.`:`Finish all 15 days to complete ${NAME[rest]}.`}</p><p class="soon" id="note">${NOTE()}</p><button class="wide" data-a="view:move">Move progress</button></div>`,
+help:()=>`<div class="in"><h2>How to play</h2>${[['heart','You have 5 lives','Losing a day, or leaving one you have started, costs a life. One comes back every 20 minutes. Finishing a hard day for the first time gives 15 minutes of unlimited lives, and an extra hard day gives 30.'],[['r-dosab','r-purib','r-bvb'][rest],'Tap the top tile','Only the top tile of each column can be tapped. A number sends that many at once. Tiles joined by a rope go together once all of them are at the top. Tiles joined in one column go when the upper one gets there.'],['tawa','The kitchen cooks it','It goes to its station. If the station is busy, it waits on the shelf.'],['tick','Tap an order for its ingredients','Both customers show small lists, with a tick on what is done. Tap again to hide them.'],['grinder','Make the kitchen faster','Spend rupees in the shop on quicker utensils. Gems buy boosters.'],[['r-ghee','Seasonings skip the stove','Ghee, podi and hot milk go straight to the plate.'],['r-sev','Toppings skip the stove','Sev, curd, chaat masala and hot milk go straight to the plate.'],['r-pav','Some things skip the stove','Pav, butter, sev and hot milk go straight to the plate.']][rest],[['p-sambar','p-chole','p-usal'][rest],'Watch the 10 shelf spaces','Anything no order needs yet waits there. If you run out of room, the day is lost.'],...[[['board','Sambar needs preparing','Cut the vegetables on the board, then the pot combines them with dal.']],[['bowl','Bhel needs preparing','The bowl collects puffed rice, tomato, onion and tamarind chutney, then tosses them.']],[['tawa','Bhaji is mashed on the tawa','It collects boiled potato, peas, tomato and capsicum.'],['toaster','The press fills a sandwich','It collects bread, green chutney, cucumber and cheese, then toasts them.'],['train','The local train','One column leaves and comes back. The sign counts your taps. If nothing else can be tapped, the train comes back at once.']]][rest],...(rest?[['crate','Crates open by themselves','A crate in view opens after you send the number of ingredients shown on it.'],['clock','Rush hour','Two hurried customers in a row. A warning comes first.']]:[]),['key','Keys open locked shelves','Tap the ingredient that holds the key of the same colour.'],['face','Some customers are in a hurry','A red bar means a time limit. Finish that order before it runs out.']].map(r=>`<div class="row">${NICON(r[0])}<div><b>${r[1]}</b><small>${r[2]}</small></div></div>`).join('')}<button class="big" data-a="view:home">Got it</button></div>`,
 shop:()=>`<div class="in"><h2>Shop</h2>${purse()}<h3 class="sec">Faster utensils</h3>${upRows()}<h3 class="sec">Boosters</h3>${shopRows()}<button class="big" data-a="view:home">Back</button></div>`,
 intro:()=>{const n=NEWS[rest][S.day];return `<div class="in intro"><h2>Day ${S.day}</h2>${tag(S.day)}${NICON(n[0])}<h3>${n[1]}</h3><p>${n[2]}</p><button class="big" data-a="play">Start cooking</button></div>`},
 pause:()=>`<div class="in"><h2>Kitchen paused</h2>${G.moved&&!endless()?`<p>Restarting or quitting now costs a life. You have ${lives()}.</p>`:''}<button class="big" data-a="play">Keep cooking</button><div class="two"><button data-a="open:${S.day}">Restart day</button><button data-a="view:home">Quit day</button></div><div class="two" style="margin-top:8px">${mute()}</div></div>`,
-win:()=>`<div class="hero">${PET}<div class="gang">${[3,0,5].map(a=>guest(a)).join('')}</div></div><div class="in"><h2>Day ${S.day} served!</h2><div class="prize">${icon('gem')}+${GEMS[levelOf(S.day)]}</div><p>${LEVEL[levelOf(S.day)]}: ${GEMS[levelOf(S.day)]} gems. You now have ${S.gems}. All ${G.total} customers are happy. You earned ₹${G.earn}${G.gift?` and a free “${BOO[G.gift][0]}” booster`:''}.</p>${G.free?`<p class="bonus"><b>Bonus: unlimited lives for ${G.free} minutes!</b></p>`:''}${S.day<LAST?`<button class="big" data-a="open:${S.day+1}">Start day ${S.day+1}${levelOf(S.day+1)?`: ${LEVEL[levelOf(S.day+1)].toLowerCase()}`:""}</button>`:rest?'<p><b>The chaat stall is complete!</b> Mumbai street food comes next, once it is built.</p>':'<p><b>South Indian tiffin is complete!</b></p><button class="big" data-a="go:1">Go to the chaat stall</button>'}<div class="two"><button data-a="view:shop">Shop</button><button data-a="view:home">Menu</button></div></div>`,
+win:()=>`<div class="hero">${PET}<div class="gang">${[3,0,5].map(a=>guest(a)).join('')}</div></div><div class="in"><h2>Day ${S.day} served!</h2><div class="prize">${icon('gem')}+${GEMS[levelOf(S.day)]}</div><p>${LEVEL[levelOf(S.day)]}: ${GEMS[levelOf(S.day)]} gems. You now have ${S.gems}. All ${G.total} customers are happy. You earned ₹${G.earn}${G.gift?` and a free “${BOO[G.gift][0]}” booster`:''}.</p>${G.free?`<p class="bonus"><b>Bonus: unlimited lives for ${G.free} minutes!</b></p>`:''}${S.day<LAST?`<button class="big" data-a="open:${S.day+1}">Start day ${S.day+1}${levelOf(S.day+1)?`: ${LEVEL[levelOf(S.day+1)].toLowerCase()}`:""}</button>`:`<p><b>${Up(NAME[rest])} is complete!</b>${rest+1<OPEN?'':` ${REST[rest+1][0]} comes next, once it is built.`}</p>${rest+1<OPEN?`<button class="big" data-a="go:${rest+1}">Go to ${NAME[rest+1]}</button>`:''}`}<div class="two"><button data-a="view:shop">Shop</button><button data-a="view:home">Menu</button></div></div>`,
 move:()=>`<div class="in"><h2>Move progress</h2><p>${SOLO?'Bring your days, gems and upgrades here from another copy of the game.':'Take your days, gems and upgrades to the copy of the game that works without Claude.'}</p><h3 class="sec">Your code</h3><textarea id="code" readonly rows="4" aria-label="Your progress code">${toCode()}</textarea><button class="big" data-a="copy">Copy code</button>${SOLO?`<h3 class="sec">Use a code</h3><textarea id="paste" rows="4" aria-label="Paste a progress code" placeholder="Paste a code here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><p class="soft">This replaces the progress on this device.</p><button class="wide" data-a="load">Load this progress</button>`:''}<p id="said" role="status"></p><button class="wide" data-a="view:home">Back</button></div>`,
 empty:()=>`<div class="in"><h2>Out of lives</h2>${lifeRow()}<p>A life comes back every ${BACK/6e4} minutes, even while the game is closed. You keep all your gems, rupees and days.</p><button class="big" data-a="view:home">Back</button></div>`,
 lose:()=>`<div class="in"><h2>${G.over=='time'?'A customer ran out of time':'The shelf is full'}</h2><p>You served ${G.served} of ${G.total} customers. ${G.over=='time'?'Continuing gives them 40 more seconds.':'Continuing packs up to 5 shelf items into a tiffin box.'}${G.paid?' You also get this life back.':''}</p>${lifeRow()}<button class="big" data-a="cont" ${S.gems<100?'disabled':''}>Continue for 100 gems (you have ${S.gems})</button><div class="two"><button data-a="open:${S.day}" ${canPlay()?'':'disabled'}>Try again</button><button data-a="view:home">Menu</button></div></div>`};
@@ -991,7 +1084,7 @@ $('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a
   if(a=='copy'){const c=$('code');c.focus();c.select();c.setSelectionRange(0,9999);let ok=false;try{ok=document.execCommand('copy')}catch{}const done=()=>$('said')&&($('said').textContent='Code copied.'),no=()=>$('said')&&($('said').textContent='Press and hold the code, then choose Copy.');ok?done():navigator.clipboard?.writeText?navigator.clipboard.writeText(c.value).then(done,no):no()}
   if(a=='load'){const c=fromCode($('paste').value);if(c){loadCode(c);show('home');say('Progress loaded')}else $('said').textContent='That code isn’t complete. Copy it again and paste all of it.'}
   if(a=='go'){goTo(+x);show('home')}
-  if(a=='early'){S.early=true;save();show('place',1)}
+  if(a=='early'){S.early=Math.max(+S.early||0,cur);save();show('place',1)}
   if(a=='place'){setTune(+x);show('place')}
   if(a=='mute'){S.mute=!S.mute;save();levels();show(view,1)}
   if(a=='buy'&&S.gems>=60){S.gems-=60;S.boo[x]++;save();sync();show(view,1)}
